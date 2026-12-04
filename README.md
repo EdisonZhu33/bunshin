@@ -1,6 +1,6 @@
 <div align="center">
 
-# bunshin (影分身)
+# bunshin
 
 **English** | [简体中文](README.zh-CN.md)
 

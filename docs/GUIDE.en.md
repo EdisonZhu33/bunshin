@@ -1,4 +1,4 @@
-# bunshin (影分身) user guide
+# bunshin user guide
 
 English | [简体中文](GUIDE.md)
 
