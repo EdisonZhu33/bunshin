@@ -15,7 +15,7 @@ Free · No usage limits · No cloud in between · Each machine decides what the 
 
 **[⬇ Download](https://github.com/EdisonZhu33/bunshin/releases/latest)** · [📖 User guide](docs/GUIDE.en.md) · [❤ Support the author](#-support-the-author)
 
-<img src="https://raw.githubusercontent.com/EdisonZhu33/bunshin/main/docs/media/demo-en.gif" alt="bunshin demo: one sentence makes the AI check 3 GPU servers at once and copy the newest results from the most idle one to the laptop" width="860">
+![bunshin demo: one sentence makes the AI check 3 GPU servers at once and copy the newest results from the most idle one to the laptop](https://raw.githubusercontent.com/EdisonZhu33/bunshin/main/docs/media/demo-en.gif)
 
 <sub>One sentence: the AI checks 3 GPU servers at once, picks the most idle one, and copies its results to the laptop with checksums.</sub>
 

@@ -15,7 +15,7 @@
 
 **[⬇ 下载安装包](https://github.com/EdisonZhu33/bunshin/releases/latest)** · [📖 使用手册](docs/GUIDE.md) · [❤ 打赏支持](#-打赏支持)
 
-<img src="https://raw.githubusercontent.com/EdisonZhu33/bunshin/main/docs/media/demo-en.gif" alt="bunshin 演示：一句话让 AI 同时查看 3 台 GPU 服务器，并把最空闲那台的训练结果拷回笔记本" width="860">
+![bunshin 演示：一句话让 AI 同时查看 3 台 GPU 服务器，并把最空闲那台的训练结果拷回笔记本](https://raw.githubusercontent.com/EdisonZhu33/bunshin/main/docs/media/demo-en.gif)
 
 <sub>一句话，AI 同时查看 3 台 GPU 服务器，找出最空闲的一台，把结果拷回笔记本并校验。</sub>
 
