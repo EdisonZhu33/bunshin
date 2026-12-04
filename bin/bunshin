@@ -1,0 +1,30 @@
+#!/bin/sh
+# bunshin dev launcher: run bunshin from a repo checkout.
+# Installers write their own launcher with absolute paths; this one finds node itself.
+
+self="$0"
+# Follow symlinks so a link in ~/.local/bin still finds the checkout.
+while [ -h "$self" ]; do
+  link=$(ls -ld -- "$self" | sed 's/.* -> //')
+  case "$link" in
+    /*) self="$link" ;;
+    *) self="$(dirname -- "$self")/$link" ;;
+  esac
+done
+dir=$(CDPATH= cd -- "$(dirname -- "$self")" && pwd)
+
+node_bin=""
+if [ -n "$BUNSHIN_NODE" ] && [ -x "$BUNSHIN_NODE" ]; then
+  node_bin="$BUNSHIN_NODE"
+elif command -v node >/dev/null 2>&1; then
+  node_bin=$(command -v node)
+else
+  for c in "$HOME/.local/node/bin/node" "$HOME/.local/bin/node" "$HOME/.local/share/bunshin/node/bin/node" /usr/local/bin/node /opt/homebrew/bin/node; do
+    if [ -x "$c" ]; then node_bin="$c"; break; fi
+  done
+fi
+if [ -z "$node_bin" ]; then
+  echo "bunshin: node (>= 20) not found; install Node.js or set BUNSHIN_NODE" >&2
+  exit 127
+fi
+exec "$node_bin" "$dir/bunshin.mjs" "$@"

@@ -1,0 +1,21 @@
+#!/bin/sh
+# Stand-in for `systemd-run --user --scope` (test/gate-jobs.test.js): records its arguments in
+# $GATE_JOBS_FAKE_LOG, then, like the real one with --scope, replaces itself with the command.
+# With GATE_JOBS_FAKE_JOBFAIL=1 it passes the probe but fails for a job, as a real one does when
+# the user bus times out after the probe.
+echo "$@" >> "$GATE_JOBS_FAKE_LOG"
+case "$*" in
+  *--unit=bunshin-job-*)
+    if [ "$GATE_JOBS_FAKE_JOBFAIL" = 1 ]; then
+      echo "Failed to start transient scope unit: Connection timed out" >&2
+      exit 1
+    fi
+    ;;
+esac
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --*) shift ;;
+    *) break ;;
+  esac
+done
+exec "$@"

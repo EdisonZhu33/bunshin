@@ -1,0 +1,49 @@
+#!/bin/sh
+# Stand-in for loginctl (test/gate-jobs.test.js), printing what a real one prints: the kill
+# settings are properties of the manager (`show-session` without a session id), Linger is a
+# property of the user. Like the real one it prints only the properties asked for with
+# --property, so asking for a property the object does not have yields nothing.
+#   GATE_JOBS_FAKE_KILL          KillUserProcesses (yes/no, default no)
+#   GATE_JOBS_FAKE_KILL_ONLY     KillOnlyUsers (space-separated, default empty)
+#   GATE_JOBS_FAKE_KILL_EXCLUDE  KillExcludeUsers (default root, logind's default)
+#   GATE_JOBS_FAKE_LINGER        Linger (default no)
+verb=$1
+shift
+props=
+ids=
+for a in "$@"; do
+  case "$a" in
+    --property=*) props="$props ${a#--property=}" ;;
+    -*) ;;
+    *) ids="$ids $a" ;;
+  esac
+done
+show() {
+  if [ -z "$props" ]; then
+    echo "$1=$2"
+    return
+  fi
+  for p in $props; do
+    if [ "$p" = "$1" ]; then echo "$1=$2"; fi
+  done
+}
+case "$verb" in
+  show-session)
+    if [ -n "$ids" ]; then
+      # A session object: none of the manager's kill settings.
+      show Name "$(id -un)"
+      exit 0
+    fi
+    show KillUserProcesses "${GATE_JOBS_FAKE_KILL:-no}"
+    show KillOnlyUsers "${GATE_JOBS_FAKE_KILL_ONLY:-}"
+    show KillExcludeUsers "${GATE_JOBS_FAKE_KILL_EXCLUDE-root}"
+    ;;
+  show-user)
+    show Name "$(id -un)"
+    show Linger "${GATE_JOBS_FAKE_LINGER:-no}"
+    ;;
+  *)
+    echo "Unknown command verb $verb." >&2
+    exit 1
+    ;;
+esac

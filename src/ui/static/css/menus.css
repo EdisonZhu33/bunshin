@@ -1,0 +1,64 @@
+/* ---------- Menus, popovers, tooltips (z 60; glass; SPEC 4.3, 5.6, 9.3) ---------- */
+.menu, .pop, .tip {
+  position: fixed; z-index: 60;
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: var(--blur-strong); backdrop-filter: var(--blur-strong);
+  box-shadow: var(--hl), var(--shadow-2), 0 0 0 .5px var(--sep);
+  animation: popin var(--t-fast) var(--ease);
+}
+/* Menu: a list of actions (openMenu). */
+.menu { min-width: 220px; padding: 6px; border-radius: 14px; }
+.menu-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 0 10px; border-radius: 9px;
+  font-size: 14px; line-height: 18px; white-space: nowrap; color: var(--label);
+}
+.menu-item .ic { color: var(--label-2); }
+.menu-item:hover, .menu-item:focus-visible { background: var(--fill); outline: none; }
+.menu-item:disabled { opacity: .45; }
+.menu-item.is-danger, .menu-item.is-danger .ic { color: var(--red-text); }
+.menu-item.is-danger:hover { background: var(--red-tint); }
+.menu-item.is-current { cursor: default; }
+.menu-item.is-current:hover { background: none; }
+
+.menu-title { display: flex; align-items: center; gap: 6px; padding: 6px 10px 4px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--label-2); }
+.menu-end { margin-left: auto; padding-left: 16px; color: var(--label-2); font-size: 13px; }
+
+.menu-radio.is-on { font-weight: 600; }
+.menu-radio.is-on::after { content: ""; margin-left: auto; width: 12px; height: 7px; border-left: 2px solid var(--accent); border-bottom: 2px solid var(--accent); transform: rotate(-45deg) translateY(-2px); }
+.menu-foot { margin-top: 4px; padding: 8px 10px 6px; border-top: .5px solid var(--sep); font-size: 12px; line-height: 16px; color: var(--label-2); max-width: 280px; }
+
+.menu .until-custom { margin: 2px 6px 6px; }
+
+/* Popover: glass card anchored to its opener (popover()). */
+.pop { width: 272px; border-radius: var(--r-pop); padding: 12px; font-size: 13px; line-height: 18px; }
+.pop.is-tip { pointer-events: none; }
+.pop.w260 { width: 260px; }   .pop.w360 { width: 360px; }
+
+.pop .x{ margin-left: auto; width: 24px; height: 24px; border-radius: 50%; background: var(--fill); display: grid; place-items: center; color: var(--label-2); flex: none; }
+.pop .x:hover{ color: var(--label); }
+
+.pop .grow { min-height: 40px; font-size: 14px; padding: 0 12px; }
+.pop .grow.has-ic { --inset: 46px; }
+.pop .grow .gic { width: 24px; height: 24px; border-radius: 7px; background: none; }
+.pop .field-err:empty { display: none; }
+.pop > .btn { width: 100%; }
+
+/* Capability popover (round 1 markup, restyled). */
+.pop-head { display: flex; align-items: center; gap: 6px; padding-bottom: 8px; margin-bottom: 4px; border-bottom: .5px solid var(--sep); white-space: nowrap; font-size: 13px; }
+.pop-head .ic { color: var(--label-3); }
+.pop-head b { overflow: hidden; text-overflow: ellipsis; }
+
+.pop-extras { margin-top: 6px; padding-top: 6px; border-top: .5px solid var(--sep); display: flex; flex-direction: column; gap: 3px; }
+.pop-extra { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--label-2); }
+
+/* Tooltip: a small glass capsule (tooltip() / data-tip). */
+.tip {
+  max-width: 280px; padding: 6px 10px; border-radius: 10px; font-size: 12px; line-height: 16px; color: var(--label);
+  pointer-events: none; white-space: normal;
+}
+
+/* Attention rows (alerts popover) and list rows inside popovers. */
+.attn { display: grid; grid-template-columns: 28px 1fr 13px; align-items: center; gap: 10px; min-height: 44px; padding: 4px 6px; border-radius: 10px; width: 100%; text-align: left; }
+.attn:hover { background: var(--fill-2); }
+
+.attn .chev { color: var(--label-3); }

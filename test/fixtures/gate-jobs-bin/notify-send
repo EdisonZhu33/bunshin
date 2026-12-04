@@ -1,0 +1,5 @@
+#!/bin/sh
+# Stand-in for notify-send (test/gate-jobs.test.js): records the session bus address and its
+# arguments in $GATE_JOBS_FAKE_LOG. Kept in the repository, not written at test time, because
+# temp directories can be mounted noexec.
+printf '%s|' "$DBUS_SESSION_BUS_ADDRESS" "$@" >> "$GATE_JOBS_FAKE_LOG"

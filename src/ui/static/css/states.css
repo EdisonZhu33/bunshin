@@ -1,0 +1,99 @@
+/* ---------- 16. States of the running console ---------- */
+[hidden] { display: none !important; }
+/* Visually hidden, still read by screen readers ("Loading…", table headers of icon columns). */
+.vh {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+.noscript { margin: 64px auto; max-width: 480px; padding: 0 24px; text-align: center; color: var(--text-2); }
+
+/* A machine that has not answered yet: hollow grey dot, slowly breathing. */
+.st-wait { color: var(--label-2); }
+
+/* Busy buttons: the spinner takes the icon's place; refresh icons turn while loading. */
+.btn.is-busy { pointer-events: none; }
+.btn.is-busy > .ic { display: none; }
+.btn.primary .spin, .btn.danger .spin, .btn.accent .spin { border-color: rgba(255,255,255,.35); border-top-color: #fff; }
+.is-loading > .ic { animation: spin 0.9s linear infinite; }
+.spin-lg { width: 22px; height: 22px; border-width: 3px; }
+.eblock > .spin-lg { margin-bottom: 4px; }
+
+/* "Technical details": the original (English) text of an error whose code says little. */
+.tech { margin-top: 6px; font-size: 12px; color: var(--text-3); text-align: left; }
+.tech summary { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; list-style: none; }
+.tech summary::-webkit-details-marker { display: none; }
+.tech[open] summary .ic { transform: rotate(90deg); }
+.tech-k { margin-top: 6px; }
+.tech pre {
+  margin-top: 4px; padding: 8px 10px; border-radius: var(--r-row); background: var(--fill); color: var(--label-2);
+  white-space: pre-wrap; overflow-wrap: anywhere; max-height: 160px; overflow: auto;
+}
+.eblock-extra { max-width: 560px; font-size: 13px; color: var(--text-2); line-height: 1.6; }
+.eblock .tech { display: inline-block; }
+
+.modal-unlock .field-err:empty { display: none; }
+.note .btn { margin-left: auto; flex: none; align-self: center; }
+.note-body > .btn { margin: 6px 0 0; }
+
+/* Data that is older than the last attempt to read it. */
+
+/* Devices list: the name opens the drawer by keyboard too. */
+
+/* A row of the permission grid whose save failed. */
+.who-err { display: flex; align-items: flex-start; gap: 5px; margin-top: 4px; font-size: 12px; line-height: 1.5; color: var(--danger-text); white-space: normal; }
+.who-err .ic { margin-top: 3px; }
+
+/* "Pick a time…" of the time-limit choices. */
+.until-custom { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.menu .until-custom { margin: 2px 6px 6px; }
+.until-input { height: 30px; flex: 1; min-width: 0; padding: 0 8px; font-size: 13px; }
+.menu-item.is-current { cursor: default; }
+.menu-item.is-current:hover { background: none; }
+
+/* The folder field is a box with chips and a bare input inside: the box shows the focus. */
+
+/* The very first moment, before the machine list has arrived: placeholder nodes and cards, no "0 devices". */
+
+/* A visitor whose name would be cut keeps its name: the corner "last active" block gives way and the
+   time moves onto the meta line ("1 machine · 7 min ago"). */
+
+/* Real pairing codes are long tokens: the panel shows both ends, the commands show their first lines;
+   the copy buttons always copy the whole text (also in the tooltip). */
+.paircode > div:first-child { flex: 1; min-width: 0; }
+.paircode-v { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.paircode-v.is-long { font-size: 15px; letter-spacing: 0; }
+.paircode .chip, .paircode .btn { flex: none; }
+.cmd-box.is-clamp code { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: normal; }
+/* A dialog body that is one form (so Enter submits) keeps the body's rhythm. */
+.modal-body > form:not(.fwd-form) { display: flex; flex-direction: column; gap: 14px; }
+
+.drop.is-over { border-color: var(--accent); background: var(--accent-soft); }
+
+/* Loading state: a quiet centred spinner with one word (stateBlock('loading')). */
+
+/* THE locked row (lockedRow()) and THE offline row (offlineRow()): glyph, words (+ a quiet second line),
+   one accent text button at the right. Never red. Boxed like an inset-group row; plain inside a .group. */
+.staterow {
+  display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 16px; width: 100%;
+  border-radius: var(--r-group); background: var(--tile); box-shadow: var(--hl); text-align: left;
+  font-size: 14px; line-height: 20px; color: var(--label-2);
+}
+html[data-theme="dark"] .staterow { background: rgba(255,255,255,.05); }
+.group > .staterow, .staterow.is-plain { background: none; box-shadow: none; border-radius: 0; }
+.staterow-ic { flex: none; color: var(--label-2); }
+.staterow-main { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.staterow-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.staterow.is-locked .staterow-t { flex: 1; }
+.staterow-t b { font-weight: 600; color: var(--label); }
+.staterow-s { font-size: 12px; line-height: 16px; color: var(--label-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.staterow-act { flex: none; margin-left: auto; font-size: 15px; height: 32px; }
+.staterow-act .spin { width: 13px; height: 13px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .is-loading > .ic, .st-wait .dot, .dot.wait, .sdot.wait, .tdot.wait, .sk, .spin { animation: none !important; }
+}
+
+.group > .staterow { position: relative; }
+.group > .staterow:not(:first-child)::before, .group > .staterow + .grow::before {
+  content: ""; position: absolute; top: 0; right: 0; left: 16px; height: .5px; background: var(--sep);
+}

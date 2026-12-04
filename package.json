@@ -1,0 +1,16 @@
+{
+  "name": "bunshin",
+  "version": "0.1.0",
+  "type": "module",
+  "bin": {
+    "bunshin": "bin/bunshin.mjs"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "test": "node --test test/"
+  },
+  "license": "SEE LICENSE IN LICENSE",
+  "private": true
+}

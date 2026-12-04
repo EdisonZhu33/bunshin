@@ -1,0 +1,58 @@
+.logs-page { width: min(100%, 880px); margin-inline: auto; }
+.logs-page .page-head { display: flex; justify-content: space-between; gap: 16px; align-items: center; }
+/* Search: one capsule; the focus ring is drawn on the capsule (shell radius), never on the inner input (review r2 design.problems[15]) */
+.logs-search { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px 0 12px; width: min(260px, 50%); border-radius: 12px; background: var(--fill); color: var(--label-2); transition: box-shadow var(--t-fast, .15s) var(--ease, ease), background var(--t-fast, .15s) var(--ease, ease); }
+.logs-search:focus-within { background: var(--solid); box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 3px var(--accent-tint); }
+.logs-search input { min-width: 0; width: 100%; color: var(--label); background: transparent; border: 0; font: inherit; outline: none; }
+.logs-search input:focus, .logs-search input:focus-visible { outline: none; box-shadow: none; }
+.logs-search input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
+.logs-search input::placeholder { color: var(--label-2); }
+.logs-clear { display: none; flex: none; width: 16px; height: 16px; border-radius: 50%; place-items: center; background: var(--label-3); color: var(--solid, #fff); }
+.logs-clear:hover { background: var(--label-2); }
+.logs-search.has-q .logs-clear { display: grid; }
+.logs-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 8px 0 16px; }
+.logs-filters .seg { max-width: 100%; flex-wrap: wrap; height: auto; }
+.logs-chip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 16px; background: var(--accent-tint); color: var(--accent-text); font-size: 13px; font-weight: 500; }
+.logs-chip:hover { opacity: .85; }
+.logs-pop { display: grid; gap: 12px; padding: 14px; width: 260px; background: var(--glass-strong); color: var(--label); border-radius: 16px; box-shadow: var(--hl), var(--shadow-2); }
+.logs-opt { display: flex; align-items: center; gap: 8px; justify-content: space-between; font-size: 14px; }
+.logs-opt > span { min-width: 0; }
+.logs-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+/* Offline and unreadable machines: compact foundation state rows, neutral grey (review r2 design.problems[7]) */
+.logs-notices { display: grid; gap: 8px; margin: 0 0 8px; }
+.logs-unread .staterow-ic { color: var(--orange-text); }
+.logs-unread .staterow-t { flex: 1; }
+.logs-day h2 { font-size: 13px; font-weight: 500; margin: 16px 16px 6px; color: var(--label-2); }
+.logs-list { background: var(--tile); border-radius: 14px; box-shadow: var(--hl); overflow: hidden; }
+.logs-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 16px; min-height: 58px; width: 100%; text-align: start; color: inherit; }
+.logs-row:hover { background: var(--fill-2); }
+.logs-row:focus-visible { outline-offset: -3px; }
+.logs-item { position: relative; }
+.logs-item.is-open { background: var(--fill-2); }
+.logs-item + .logs-item::before { content: ''; position: absolute; inset: 0 0 auto 56px; height: 1px; background: var(--sep); }
+.logs-pair, .logs-detail, .logs-meta, .logs-ask { display: flex; align-items: center; gap: 6px; }
+.logs-pair { font-size: 14px; line-height: 20px; min-width: 0; }
+.logs-pair b, .logs-pair span, .logs-detail code, .logs-detail .logs-words { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.logs-pair b { font-weight: 600; }
+/* A management change in words: one sentence, names in bold */
+.logs-pair.is-words { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--label); }
+.logs-pair.is-words b { color: var(--label); }
+.logs-content { min-width: 0; }
+.logs-detail { margin-top: 2px; min-width: 0; }
+.logs-detail .ic { flex: none; }
+.logs-meta, .logs-detail, .logs-expanded, .logs-notice { color: var(--label-2); font-size: 12px; }
+.logs-pair > span, .logs-pair > .ic { color: var(--label-2); }
+.logs-meta { gap: 10px; white-space: nowrap; }
+.logs-expanded { padding: 0 16px 12px 56px; display: grid; gap: 8px; justify-items: start; overflow-wrap: anywhere; }
+.logs-expanded .cmd-box { width: 100%; }
+.logs-facts { line-height: 16px; }
+.logs-reason { font-size: 13px; color: var(--label); }
+.logs-acts { display: flex; flex-wrap: wrap; gap: 16px; }
+.logs-acts:empty { display: none; }
+.logs-acts .textbtn { height: 28px; }
+.logs-fail, .logs-deny { color: var(--red-text); }
+.logs-empty { background: var(--tile); border-radius: 14px; box-shadow: var(--hl); }
+@media (max-width:650px) { .logs-meta { flex-direction: column; align-items: end; gap: 0; } }
+@media (prefers-reduced-transparency:reduce) { .logs-list, .logs-pop, .logs-empty { background: var(--bg); } }
+@media (prefers-reduced-motion:reduce) { .logs-search { transition: none; } }
+.logs-pop { position: fixed; z-index: 60; }

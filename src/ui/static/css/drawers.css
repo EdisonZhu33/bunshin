@@ -1,0 +1,86 @@
+/* ---------- 13. Drawers: a floating glass sheet at the right edge (drawerShell) ---------- */
+.scrim-drawer { background: var(--scrim); }
+.scrim.is-enter { animation: fade var(--t-med) var(--ease); }
+.drawer {
+  position: fixed; top: 12px; right: 12px; bottom: 12px; z-index: 51; width: min(560px, 100vw - 64px); display: flex; flex-direction: column;
+  border-radius: var(--r-sheet); background: var(--glass-strong);
+  -webkit-backdrop-filter: var(--blur-strong); backdrop-filter: var(--blur-strong);
+  box-shadow: var(--hl), var(--shadow-3); overflow: hidden;
+}
+.drawer.is-enter { animation: slide var(--t-sheet) var(--ease); }
+@keyframes slide { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+/* A drawer shown as THE sheet (drawerSheet()): centred horizontally, hanging from the same fixed top edge as
+   sheet() dialogs (--sheet-top in dialogs.css), so its top never moves when its content changes. */
+#layer > .drawer.is-sheet {
+  top: var(--sheet-top); bottom: auto; left: 50%; right: auto; transform: translateX(-50%);
+  width: min(560px, calc(100vw - 48px)); max-height: calc(100vh - var(--sheet-top) - 24px);
+}
+#layer > .drawer.is-sheet.is-enter { animation: sheetin var(--t-sheet) var(--ease); }
+#layer > .drawer.is-sheet:focus { outline: none; }
+@keyframes sheetin { from { opacity: 0; transform: translateX(-50%) scale(.98); } to { opacity: 1; transform: translateX(-50%); } }
+.drawer-head { display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 12px 14px 10px 20px; flex: none; }
+.drawer-head > .ibtn:last-child { background: var(--fill); width: 30px; height: 30px; }
+.drawer-body { flex: 1; overflow-y: auto; padding: 6px 20px 24px; display: flex; flex-direction: column; gap: 18px; }
+.drawer-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px 16px;
+  border-top: .5px solid var(--sep); flex: none;
+}
+.drawer-foot.is-dirty { background: var(--accent-tint); }
+
+.rel { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
+
+.cap-group { display: flex; flex-direction: column; gap: 6px; }
+.cap-group-title { font-size: 12px; font-weight: 600; color: var(--text-3); letter-spacing: 0.04em; }
+.cap-list { border: 1px solid var(--line); border-radius: 11px; background: var(--surface); }
+.cap-list > .cap {
+  display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; column-gap: 11px; align-items: start;
+  padding: 11px 10px 11px 12px; border-bottom: 1px solid var(--line);
+}
+.cap-extra { grid-column: 2 / -1; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.cap-extra:empty { display: none; }
+.cap-extra .cap-untilbox { align-self: stretch; }
+.cap-list > .cap:last-child { border-bottom: 0; }
+.cap-ic {
+  width: 30px; height: 30px; border-radius: 8px; background: var(--surface-3); color: var(--text-2);
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+}
+.cap-ic.is-danger { background: var(--danger-soft); color: var(--danger-text); }
+.cap-list > .cap.is-deny .cap-ic { color: var(--text-4); }
+.cap-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.cap-name { font-weight: 600; font-size: 14px; line-height: 1.4; }
+.cap-desc { font-size: 13px; color: var(--text-3); line-height: 1.5; }
+.cap-ctl { display: flex; align-items: center; gap: 4px; flex: none; padding-top: 1px; }
+.cap-note { display: flex; align-items: flex-start; gap: 6px; margin-top: 5px; font-size: 12px; line-height: 1.5; color: var(--text-3); }
+.cap-note .ic { margin-top: 2px; }
+.cap-note.is-warn { color: var(--warn-text); }
+.cap-until {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 6px; padding: 4px 8px;
+  border-radius: 7px; background: var(--warn-soft); color: var(--warn-text); font-size: 12px; align-self: flex-start;
+}
+.cap-until .link { font-size: 12px; margin-left: 4px; }
+.cap-untilbox {
+  margin-top: 8px; padding: 8px; border-radius: 9px; background: var(--surface-2); border: 1px solid var(--line);
+  display: flex; flex-direction: column; gap: 6px;
+}
+.cap-untilbox.is-flat { padding: 0; border: 0; background: none; }
+.until-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.pick {
+  height: 26px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--line-2); background: var(--surface);
+  font-size: 13px; color: var(--text-2);
+}
+.pick:hover { border-color: var(--accent); color: var(--accent-text); }
+.pick.is-on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
+.cap-away {
+  display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 9px;
+  border: 1px dashed var(--line-2); font-size: 13px; color: var(--text-3);
+}
+.cap-list + .cap-away { margin-top: 2px; }
+
+.path-input { flex: 1; min-width: 120px; border: 0; outline: 0; background: none; height: 22px; font-size: 13px; }
+.path-input::placeholder { color: var(--text-4); }
+
+.drawer-machine .drawer-foot { padding: 10px 14px; }
+
+.drawer-body > .note { flex: none; }
+.drawer .eblock { padding: 32px 8px; }
+

@@ -1,0 +1,231 @@
+/* ---------- 10. Permissions: page (machine picker + lists), permission sheet, grant sheet ---------- */
+
+/* ===== page ===== */
+/* head: the shared .phead (title, stat line, actions) so it lines up with Overview and Devices */
+.pp-sdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--green); }
+.pp-sdot.is-off { background: transparent; box-shadow: inset 0 0 0 1.5px var(--label-2); }
+
+/* machine picker: the Overview › Relationships chip row (glass chips; the selected one filled accent) */
+.mp { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.mp-chip {
+  position: relative; height: 42px; display: inline-flex; align-items: center; gap: 9px; padding: 0 14px 0 7px; border-radius: 14px; max-width: 220px;
+  background: var(--tile); box-shadow: var(--hl), var(--shadow-1); color: var(--label); font-size: 14px; font-weight: 600; white-space: nowrap;
+  transition: background var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
+}
+.mp-chip:hover:not(.is-on) { background: var(--tile-hover); }
+.mp-name { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.mp-chip.is-on { background: var(--accent-fill); color: var(--on-accent); box-shadow: var(--accent-shadow); }
+.mp-chip.is-on .itile:not(.is-master) { background: rgba(255,255,255,.22); color: var(--on-accent); }
+.mp-chip.is-on .tdot { box-shadow: 0 0 0 1.5px var(--accent-fill); }
+.mp-chip.is-on .tdot.off { background: var(--accent-fill); box-shadow: inset 0 0 0 1.5px #fff, 0 0 0 1.5px var(--accent-fill); }
+.mp-chip.is-on .itile.is-master { box-shadow: 0 0 0 1.5px rgba(255,255,255,.75); }
+
+/* the selected machine: one glass panel */
+.pp-panel {
+  border-radius: var(--r-card, 22px); padding: 20px 24px 24px; background: var(--glass);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--hl), var(--shadow-2);
+}
+.pp-head { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+.pp-head-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.pp-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pp-title h2 { margin: 0; font-size: 20px; line-height: 25px; font-weight: 700; letter-spacing: -.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pp-title .badge { flex: none; }
+.pp-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; font-size: 13px; line-height: 18px; color: var(--label-2); }
+.pp-meta > span { display: inline-flex; align-items: center; gap: 5px; }
+.pp-warn { color: var(--orange-text); }
+
+.pp-stale { margin-bottom: 16px; }
+.pp-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+.pp-sec { min-width: 0; }
+/* the same column heads as Overview › Relationships: indigo 谁能用它, accent 它能用, glyph in a small chip */
+.pp-ghead { --in-text: #4A47C4; --in-ic: rgba(88,86,214,.13); display: flex; align-items: center; gap: 7px; padding: 0 16px 8px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--in-text); }
+html[data-theme="dark"] .pp-ghead { --in-text: #A9A7FF; --in-ic: rgba(94,92,230,.26); }
+.pp-ghead-ic { width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; flex: none; background: var(--in-ic); }
+.pp-ghead.is-out { color: var(--accent-text); }
+.pp-ghead.is-out .pp-ghead-ic { background: var(--accent-tint); }
+.pp-group { background: var(--tile); }
+html[data-theme="dark"] .pp-group { background: rgba(255,255,255,.05); }
+.pp-row {
+  position: relative; width: 100%; min-height: 54px; padding: 8px 12px 8px 14px; display: flex; align-items: center; gap: 12px;
+  color: var(--label); text-align: left;
+}
+.pp-row + .pp-row::before, .staterow + .pp-row::before { content: ""; position: absolute; top: 0; right: 0; left: 54px; height: .5px; background: var(--sep); }
+button.pp-row:hover { background: var(--fill-2); }
+.pp-name { flex: 1; min-width: 48px; font-size: 15px; line-height: 20px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pp-row .capbox { flex: 0 1 auto; min-width: 0; max-width: 66%; }
+.pp-chev { color: var(--label-3); flex: none; }
+.pp-add { min-height: 46px; color: var(--accent-text); font-size: 15px; gap: 12px; }
+.pp-add .ic { color: var(--accent-text); margin: 0 6px; }
+.pp-add::before { left: 14px !important; }
+.pp-empty { padding: 15px 16px; font-size: 13px; line-height: 18px; color: var(--label-2); }
+.pp-row.is-sk { gap: 14px; }
+.pp-row.is-sk .sk:nth-child(3) { margin-left: auto; }
+.pp-selfline {
+  display: inline-flex; align-items: center; gap: 6px; margin: 8px 16px 0; padding: 2px 0; font-size: 12px; line-height: 16px; color: var(--label-2);
+  border-radius: 6px;
+}
+.pp-selfline:hover { color: var(--label); }
+.pp-selfw { color: var(--label); font-weight: 500; }
+.pp-selfline .ic { color: var(--label-3); }
+.pp-cols.is-one { grid-template-columns: 1fr; }
+.pp-group > .staterow { min-height: 54px; }
+.staterow.is-warn .staterow-ic { color: var(--orange-text); }
+.staterow .staterow-s details { white-space: normal; }
+
+/* ===== permission sheet (SPEC 6): THE sheet shell (drawerSheet), wide enough for two columns ===== */
+/* Alerts opened from the sheet (discard changes, remove access) must sit ABOVE it: the drawer is z 51 and the
+   modal scrim (z 50) makes a stacking context, so lift the modal scrim while this sheet is open. */
+#layer:has(> .drawer.psheet) > .scrim-modal { z-index: 55; }
+#layer > .drawer.is-sheet.psheet { width: min(860px, calc(100vw - 48px)); }
+#layer > .drawer.is-sheet.psheet.is-narrow { width: min(560px, calc(100vw - 48px)); }
+.psheet .shd .pair { max-width: 100%; }
+.ps-pair-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
+.ps-textbtn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 4px; color: var(--accent-text); font-size: 15px; font-weight: 500; white-space: nowrap; border-radius: 8px; }
+.ps-textbtn.is-strong { font-weight: 600; }
+.ps-textbtn.is-sm { font-size: 14px; height: 28px; }
+.ps-textbtn:hover:not(:disabled) { opacity: .75; }
+.ps-textbtn:disabled { opacity: .45; }
+.ps-textbtn .spin { width: 14px; height: 14px; }
+.ps-presetbar { display: flex; justify-content: center; margin: 0 0 18px; }
+.ps-presets .seg-item { min-width: 112px; height: 30px; }
+.ps-grid { display: grid; grid-template-columns: 1.7fr 1fr; gap: 20px; align-items: start; }
+.ps-grid.is-one { grid-template-columns: 1fr; margin-bottom: 16px; }
+.ps-col { min-width: 0; display: flex; flex-direction: column; }
+.ps-ghead { display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 18px; color: var(--label-2); padding: 0 16px 6px; margin-top: 18px; }
+.ps-ghead:first-child { margin-top: 0; }
+.ps-ghead .ic { color: var(--label-3); }
+.ps-ghead-v { margin-left: auto; }
+.ps-group { background: var(--tile); border-radius: var(--r-group); box-shadow: var(--hl); overflow: hidden; }
+html[data-theme="dark"] .ps-group { background: rgba(255,255,255,.05); }
+.ps-group + .ps-group { margin-top: 16px; }
+.ps-row {
+  position: relative; width: 100%; min-height: 44px; padding: 0 16px; display: flex; align-items: center; gap: 12px; color: var(--label); text-align: left;
+}
+.ps-row + .ps-row::before { content: ""; position: absolute; top: 0; right: 0; left: 16px; height: .5px; background: var(--sep); }
+.ps-row.has-ic + .ps-row::before, .ps-caprow + .ps-row::before { left: 56px; }
+button.ps-row:hover:not(:disabled) { background: var(--fill-2); }
+button.ps-row:disabled { cursor: default; }
+.ps-ic { width: 28px; height: 28px; border-radius: 8px; background: var(--fill); display: grid; place-items: center; color: var(--label-2); flex: none; }
+.ps-ic.is-accent { background: none; color: var(--accent); }
+.ps-lab { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; padding: 6px 0; }
+.ps-name { font-size: 15px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.ps-sub { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; line-height: 16px; color: var(--label-2); }
+.ps-sub.is-link { border-radius: 4px; }
+.ps-sub.is-link:hover { text-decoration: underline; }
+.ps-sub.is-soon, .ps-sub.is-warn { color: var(--orange-text); }
+.ps-sub > span { min-width: 0; }
+.ps-sub > .ic { flex: none; align-self: flex-start; margin-top: 2.5px; }
+.ps-lab .ps-sub { max-width: 100%; }
+.ps-val { color: var(--label-2); font-size: 15px; white-space: nowrap; }
+.ps-val.is-soon { color: var(--orange-text); }
+.ps-chev { color: var(--label-3); flex: none; }
+.ps-row.is-danger { justify-content: center; color: var(--red-text); font-weight: 500; font-size: 15px; }
+.ps-row.is-danger:disabled { opacity: .45; }
+
+/* capability rows */
+.ps-caprow { min-height: 50px; gap: 10px; }
+.ps-caprow .ps-ic { margin-right: 2px; }
+.ps-caprow.is-deny .ps-name, .ps-caprow.is-deny .ps-ic { color: var(--label-2); }
+.ps-caprow.is-dirty .ps-name::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--accent); vertical-align: 2px; }
+.ps-clock, .ps-clock-gap { width: 24px; height: 24px; flex: none; }
+.ps-clock { opacity: 0; transition: opacity var(--t-fast); }
+.ps-clock .ic { width: 14px; height: 14px; }
+.ps-caprow:hover .ps-clock, .ps-clock:focus-visible, .ps-clock.is-set { opacity: 1; }
+.ps-clock.is-set { color: var(--orange-text); background: none; }
+.ps-mode .seg-item { min-width: 50px; height: 26px; padding: 0 6px; font-size: 12px; }
+html:lang(en) .ps-mode .seg-item { min-width: 54px; }
+.ps-modeword { font-size: 13px; font-weight: 600; color: var(--label); padding: 0 8px; }
+.ps-modeword.m-confirm { color: var(--orange-text); }
+.ps-modeword.m-deny { color: var(--label-2); font-weight: 500; }
+/* a note under Limits keeps the group gap before Remove, so it never reads as part of Remove */
+.ps-foot + .ps-group { margin-top: 14px; }
+.ps-foot { display: flex; align-items: flex-start; gap: 6px; padding: 8px 16px 0; font-size: 12px; line-height: 16px; color: var(--label-2); }
+.ps-foot .ic { flex: none; margin-top: 1.5px; color: var(--label-3); }
+.ps-foot.is-warn, .ps-foot.is-warn .ic { color: var(--orange-text); }
+.ps-gfoot { padding: 6px 16px 0; font-size: 12px; line-height: 16px; color: var(--label-2); }
+.ps-facts { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px 0; font-size: 12px; line-height: 16px; color: var(--label-2); }
+.ps-err {
+  display: flex; align-items: center; gap: 8px; padding: 10px 14px; margin-bottom: 14px; border-radius: var(--r-group);
+  background: var(--red-tint); color: var(--red-text); font-size: 13px; line-height: 18px;
+}
+.psheet .eblock { padding: 32px 24px; }
+
+/* folders page of the sheet (‹ Back in the sheet header) */
+.shd .ps-back { display: inline-flex; align-items: center; gap: 2px; margin-left: -6px; }
+.ps-back-ic { transform: rotate(180deg); }
+.ps-pathrow { min-height: 44px; }
+.ps-path { font-size: 13px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.ps-x { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: var(--label-2); flex: none; }
+.ps-x:hover:not(:disabled) { background: var(--red-tint); color: var(--red-text); }
+.ps-addrow { gap: 10px; }
+.ps-input {
+  flex: 1; min-width: 0; height: 34px; border: 0; border-radius: 8px; padding: 0 10px; background: var(--fill-2); color: var(--label);
+  font-family: var(--mono); font-size: 13px; outline: none;
+}
+.ps-input:focus { background: var(--solid, #fff); box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 3px var(--accent-tint); }
+.ps-input.is-err { box-shadow: inset 0 0 0 1px var(--red), 0 0 0 3px var(--red-tint); }
+.ps-group.is-fixed { background: var(--fill-2); box-shadow: none; }
+.ps-fixedrow { min-height: 36px; gap: 8px; }
+.ps-path.mono { font-family: var(--mono); }
+.ps-fixedrow .ps-path { flex: 1; color: var(--label-2); font-size: 12px; white-space: normal; overflow-wrap: anywhere; padding: 8px 0; }
+.ps-fixed-lock { color: var(--label-3); flex: none; }
+.ps-more { min-height: 36px; justify-content: space-between; color: var(--accent-text); font-size: 13px; }
+.ps-fixed .ps-ghead { margin-top: 18px; }
+.ps-fixed .ps-ghead:first-child { margin-top: 0; }
+.ps-fixed .sk { width: 60%; height: 12px; }
+
+/* ===== grant sheet (SPEC 9.2) ===== */
+.gd { display: flex; flex-direction: column; gap: 14px; }
+.gd-group { background: var(--tile); border-radius: var(--r-group); box-shadow: var(--hl); overflow: hidden; }
+html[data-theme="dark"] .gd-group { background: rgba(255,255,255,.05); }
+.gd-row { position: relative; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 12px 6px 16px; }
+.gd-row.is-top { align-items: flex-start; padding-top: 10px; padding-bottom: 10px; }
+.gd-row + .gd-row::before { content: ""; position: absolute; top: 0; right: 0; left: 16px; height: .5px; background: var(--sep); }
+.gd-lab { width: 108px; flex: none; display: flex; flex-direction: column; font-size: 15px; line-height: 20px; color: var(--label); }
+.gd-row.is-top .gd-lab { padding-top: 6px; }
+.gd-opt { font-size: 12px; line-height: 16px; color: var(--label-2); }
+.gd-ctl { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.gd-ctl > .input, .gd-ctl > .select { width: 100%; }
+.gd-ctl .input { height: 36px; font-size: 14px; }
+.gd-ctl textarea.input { height: auto; }
+.gd-err { display: flex; align-items: center; gap: 4px; align-self: flex-start; font-size: 12px; line-height: 16px; color: var(--red-text); }
+.gd-picks { max-height: 264px; overflow-y: auto; }
+.gd-pick { position: relative; width: 100%; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 16px; text-align: left; color: var(--label); }
+.gd-pick + .gd-pick::before { content: ""; position: absolute; top: 0; right: 0; left: 56px; height: .5px; background: var(--sep); }
+.gd-pick:hover { background: var(--fill-2); }
+.gd-pick.is-on { background: var(--accent-tint); }
+.gd-pick-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.gd-pick-name { display: flex; align-items: center; gap: 6px; font-size: 15px; line-height: 20px; white-space: nowrap; overflow: hidden; }
+.gd-pick-sub { font-size: 12px; line-height: 16px; color: var(--label-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gd-tag { font-size: 11px; line-height: 16px; padding: 0 6px; border-radius: 5px; background: var(--fill); color: var(--label-2); font-weight: 500; flex: none; }
+.gd-check { width: 18px; color: var(--accent); flex: none; }
+.gd-pick.is-sk { pointer-events: none; }
+.gd-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 14px 16px; font-size: 13px; line-height: 18px; color: var(--label-2); }
+.gd-link { color: var(--accent-text); font-size: 13px; font-weight: 600; }
+.gd-foot { display: flex; align-items: flex-start; gap: 6px; padding: 0 16px; margin-top: -6px; font-size: 12px; line-height: 16px; color: var(--label-2); }
+.gd-foot .ic { flex: none; margin-top: 1.5px; }
+.gd-foot.is-warn { color: var(--orange-text); }
+.gd-level .seg-item { height: 28px; padding: 0 10px; }
+
+/* ===== sizes, fallbacks ===== */
+@media (max-width: 860px) { .ps-grid { grid-template-columns: 1fr; } }
+@media (max-width: 1100px) { .pp-cols { gap: 16px; } .pp-panel { padding: 18px 18px 20px; } }
+@media (max-width: 900px) { .pp-cols { grid-template-columns: 1fr; } }
+@media (max-height: 760px) {
+  .ps-caprow { min-height: 46px; }
+  .ps-presetbar { margin-bottom: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mp-chip, .ps-clock { transition: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .pp-panel { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--glass-strong); }
+  .mp-chip:not(.is-on) { box-shadow: 0 0 0 1px var(--sep), var(--shadow-1); }
+}
+.ps-gfoot.is-top { padding: 0 16px 10px; }
+.gd-pick.is-on::before, .gd-pick.is-on + .gd-pick::before { display: none; }
+.pp-row:focus-visible, .ps-row:focus-visible, .gd-pick:focus-visible, .pp-selfline:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.mp-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* dark: the selected segment of the mode / preset controls stands out from its track */
+html[data-theme="dark"] .ps-mode .seg-item.is-on, html[data-theme="dark"] .ps-presets .seg-item.is-on, html[data-theme="dark"] .gd-level .seg-item.is-on { background: var(--seg-on); box-shadow: var(--seg-shadow); }
+@media (forced-colors: active) { .mp-chip.is-on { outline: 2px solid Highlight; } }

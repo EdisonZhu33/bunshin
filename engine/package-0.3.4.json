@@ -1,0 +1,7 @@
+{
+  "name": "bunshin-engine",
+  "private": true,
+  "dependencies": {
+    "@wonderwhy-er/desktop-commander": "0.3.4"
+  }
+}

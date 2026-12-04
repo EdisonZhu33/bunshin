@@ -1,0 +1,154 @@
+/* ---------- 5. Marks: icon tiles, avatars, status, capsules, gauges, badges ---------- */
+
+/* Icon tile (rounded square = a machine this master manages). osTile() / deviceTile() in identity.js.
+   Size classes: .s20 .s24 .s28 .s32 .s36 (default) .s40 .s48 .s56. */
+.itile {
+  position: relative; flex: none; display: inline-grid; place-items: center; color: var(--label);
+  width: 36px; height: 36px; border-radius: var(--r-icon); background: var(--fill);
+}
+.itile.s20 { width: 20px; height: 20px; border-radius: 6px; }
+.itile.s24 { width: 24px; height: 24px; border-radius: 7px; }
+.itile.s28 { width: 28px; height: 28px; border-radius: 8px; }
+.itile.s32 { width: 32px; height: 32px; border-radius: 9px; }
+.itile.s40 { width: 40px; height: 40px; border-radius: 11px; }
+.itile.s48 { width: 48px; height: 48px; border-radius: 13px; }
+.itile.s56 { width: 56px; height: 56px; border-radius: 15px; }
+.itile.is-master { background: var(--master-fill); color: #fff; box-shadow: var(--master-shadow); }
+.itile.is-off { background: var(--fill-2); color: var(--label-2); }
+/* Crown badge on the master tile's top-left corner. */
+.crown {
+  position: absolute; top: -5px; left: -5px; width: 18px; height: 18px; border-radius: 50%;
+  background: #FFFFFF; color: var(--accent); display: grid; place-items: center;
+  box-shadow: 0 0 0 .5px rgba(0,0,0,.08), 0 1px 3px rgba(0,40,120,.25);
+}
+.itile.s20 .crown, .itile.s24 .crown, .itile.s28 .crown, .itile.s32 .crown { width: 13px; height: 13px; top: -4px; left: -4px; }
+.itile.s20 .crown .ic, .itile.s24 .crown .ic, .itile.s28 .crown .ic, .itile.s32 .crown .ic { width: 9px; height: 9px; }
+/* Status dot on a tile's bottom-right corner, ringed in the surface colour. */
+.tdot {
+  position: absolute; right: -2px; bottom: -2px; width: 10px; height: 10px; border-radius: 50%;
+  background: var(--green); box-shadow: 0 0 0 2px var(--dot-ring);
+}
+.tdot.off { background: var(--solid); box-shadow: inset 0 0 0 1.5px var(--label-2), 0 0 0 2px var(--dot-ring); }
+.tdot.wait { background: var(--solid); box-shadow: inset 0 0 0 1.5px var(--label-2), 0 0 0 2px var(--dot-ring); animation: breathe 1.6s ease-in-out infinite; }
+.itile.s40 .tdot { width: 11px; height: 11px; }
+.itile.s48 .tdot, .itile.s56 .tdot { width: 12px; height: 12px; }
+.itile.s20 .tdot, .itile.s24 .tdot, .itile.s28 .tdot { width: 8px; height: 8px; box-shadow: 0 0 0 1.5px var(--dot-ring); }
+.itile.s20 .tdot.off, .itile.s24 .tdot.off, .itile.s28 .tdot.off,
+.itile.s20 .tdot.wait, .itile.s24 .tdot.wait, .itile.s28 .tdot.wait { box-shadow: inset 0 0 0 1.5px var(--label-2), 0 0 0 1.5px var(--dot-ring); }
+
+/* Avatar (circle = an outside visitor): a pastel tint with a glyph or the initial. */
+.av {
+  --av: 28px; position: relative; flex: none; width: var(--av); height: var(--av); border-radius: 50%;
+  display: inline-grid; place-items: center; color: var(--av-glyph); background: var(--av-blue);
+  font-size: calc(var(--av) * .46); font-weight: 600; line-height: 1; letter-spacing: 0;
+}
+.av.s20 { --av: 20px; } .av.s24 { --av: 24px; } .av.s28 { --av: 28px; } .av.s32 { --av: 32px; } .av.s36 { --av: 36px; }
+.av.s40 { --av: 40px; } .av.s48 { --av: 48px; } .av.s56 { --av: 56px; }
+.av.tint-blue { background: var(--av-blue); } .av.tint-mint { background: var(--av-mint); } .av.tint-peach { background: var(--av-peach); }
+.av.tint-lilac { background: var(--av-lilac); } .av.tint-sand { background: var(--av-sand); } .av.tint-rose { background: var(--av-rose); }
+.av.is-paused { background: var(--fill); color: var(--label-2); }
+.av .pbadge {
+  position: absolute; right: -3px; bottom: -3px; width: 13px; height: 13px; border-radius: 50%;
+  background: var(--label-2); color: var(--solid); display: grid; place-items: center; box-shadow: 0 0 0 1.5px var(--dot-ring);
+}
+/* round-1 avatar classes (identity.avatar keeps emitting them as aliases) */
+   
+
+/* THE access capsule (capsule() / capsuleBox() in capabilities.js): one calm look on every page, no capability icons. */
+.cap {
+  display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 9px; border-radius: 11px;
+  font-size: 12px; line-height: 16px; font-weight: 500; white-space: nowrap; flex: none; max-width: 100%;
+  transition: background var(--t-med) var(--ease), color var(--t-med) var(--ease);
+}
+.cap .ic { flex: none; }
+.cap-w { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cap.t-full { background: var(--cap-full-bg); color: var(--cap-full-text); }
+.cap.t-soft { background: var(--cap-soft-bg); color: var(--label); }
+.cap.t-grey { background: var(--cap-grey-bg); color: var(--cap-grey-text); }
+.cap.t-unknown { background: transparent; color: var(--label-2); border: 1px dashed var(--label-3); padding: 0 8px; }
+.cap.t-none { background: none; color: var(--label-2); padding: 0; height: auto; }
+.cap .time { color: var(--label-2); font-weight: 400; }
+.cap .time::before { content: "·"; margin: 0 4px 0 1px; }
+.cap .time.soon { color: var(--orange-text); }
+.cap.is-wrap { white-space: normal; height: auto; min-height: 22px; border-radius: 9px; padding-top: 3px; padding-bottom: 3px; }
+button.cap:hover { filter: brightness(.97); }
+/* The note: one short grey line, inline to the right of the capsule; it wraps under only when the row is narrow. */
+.capnote { font-size: 12px; line-height: 16px; color: var(--label-2); display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.capnote.soon, .capnote.warn { color: var(--orange-text); }
+.capbox { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; column-gap: 8px; row-gap: 2px; min-width: 0; max-width: 100%; }
+.capbox.is-left { justify-content: flex-start; }
+.capbox.is-center { justify-content: center; }
+
+/* Master badge: "主控 · 本机" */
+.badge {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 11px; line-height: 14px; font-weight: 600; padding: 2px 7px;
+  border-radius: 6px; background: var(--accent-tint); color: var(--accent-text); white-space: nowrap; flex: none;
+}
+.badge.is-grey { background: var(--fill); color: var(--label-2); }
+.badge.is-orange { background: var(--orange-tint); color: var(--orange-text); }
+.badge.is-red { background: var(--red-tint); color: var(--red-text); }
+
+/* Status pill: dot (or glyph) plus a word, never colour alone (SPEC 2.4). statusPill() in identity.js. */
+.st { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; line-height: 18px; color: var(--label-2); white-space: nowrap; }
+.st .dot { width: 8px; height: 8px; }
+.st-on .dot { background: var(--green); }
+.st-off .dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--label-2); }
+.st-wait .dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--label-2); animation: breathe 1.6s ease-in-out infinite; }
+.st-warn { color: var(--orange-text); }
+.st-warn .ic { color: var(--orange); }
+.st-lock { color: var(--orange-text); }
+.st-ms { color: var(--label-2); font-variant-numeric: tabular-nums; }
+.st.is-pill { height: 24px; padding: 0 10px; border-radius: 12px; background: var(--fill-2); }
+.st-on.is-pill { background: var(--green-tint); color: var(--label); }
+.st-warn.is-pill { background: var(--orange-tint); }
+
+/* Micro-gauges: CPU, memory, disk, GPU (SPEC 5.3.3). gauges() in machine-status.js. */
+.gauges { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 10px; }
+.gauge { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.gauge .ic { color: var(--label-3); }
+.gauge .bar { flex: 1; max-width: 44px; min-width: 12px; height: 4px; border-radius: 2px; background: var(--fill); overflow: hidden; position: relative; }
+.gauge .bar i { position: absolute; left: 0; top: 0; bottom: 0; width: var(--w, 0%); border-radius: 2px; background: var(--label-3); }
+.gauge.hot .ic { color: var(--orange-text); }
+.gauge.hot .bar i { background: var(--orange); }
+/* Metric tile (Devices panel): label, big number, bar. metricTile() in machine-status.js. */
+.metric { background: var(--tile); box-shadow: var(--hl); border-radius: 16px; padding: 12px 14px; min-width: 0; }
+html[data-theme="dark"] .metric { background: rgba(255,255,255,.05); }
+.metric .mc { display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; color: var(--label-2); }
+.metric .mc .ic { color: var(--label-3); }
+.metric .mv { font-size: 22px; line-height: 28px; font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.metric .mv small { font-size: 13px; font-weight: 400; color: var(--label-2); }
+.metric .bar { height: 4px; border-radius: 2px; background: var(--fill); margin-top: 8px; position: relative; overflow: hidden; }
+.metric .bar i { position: absolute; inset: 0 auto 0 0; width: var(--w, 0%); background: var(--label-3); border-radius: 2px; }
+.metric.hot .mv { color: var(--orange-text); }
+.metric.hot .bar i { background: var(--orange); }
+.metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+
+/* Capability label: icon + word (capLabel() in capabilities.js), and the compact list of the popover. */
+
+.capline { display: grid; grid-template-columns: 14px 1fr auto; align-items: center; column-gap: 8px; min-height: 24px; font-size: 13px; }
+.capline .ic { color: var(--label-2); }
+.capline .m { font-size: 12px; font-weight: 500; display: flex; align-items: center; gap: 4px; }
+.capline .m.ask { color: var(--orange-text); }
+.capline.deny, .capline.deny .m { color: var(--label-2); }
+.capline.deny .ic { color: var(--label-3); }
+.capsep { height: .5px; background: var(--sep); margin: 4px 0; }
+
+/* ---------- round-1 chips, strips and legend (kept for pages not yet restyled) ---------- */
+.chip {
+  display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 9px; border-radius: 11px; font-size: 12px; font-weight: 500;
+  white-space: nowrap; background: var(--cap-grey-bg); color: var(--cap-grey-text); flex: none; line-height: 1;
+}
+.chip .ic{ flex: none; }
+
+.chip.is-manage { background: var(--accent-tint); color: var(--accent-text); }
+.chip.is-ask, .chip.is-time { background: var(--orange-tint); color: var(--orange-text); }
+.chip.is-plain { background: var(--fill-2); color: var(--label-2); }
+.chip .t-short { display: none; }
+.chip-run { opacity: .8; margin-left: 1px; }
+
+/* The one-line machine status (statusLine() in machine-status.js). */
+.statusline { display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 18px; color: var(--label-2); white-space: nowrap; overflow: hidden; min-width: 0; }
+.statusline > span { overflow: hidden; text-overflow: ellipsis; }
+.statusline.is-warn { color: var(--orange-text); }
+.statusline.is-warn .ic { color: var(--orange); }
+.statusline .stale { color: var(--label-3); display: inline-flex; }
