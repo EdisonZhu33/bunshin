@@ -2,8 +2,8 @@
 // `bunshin <command> --flag` in the user-facing docs is checked against the command list of
 // bin/bunshin.mjs and the option tables of src/cli/*.js, installer flags against install.sh and
 // the param() blocks of the .ps1 scripts, BUNSHIN_* variables against the sources, relative links
-// against the file tree, and README.md / README.en.md against each other (same headings, same
-// number of code blocks). Pure text checks: nothing is run or installed.
+// against the file tree, and the Chinese / English README and user guide against each other (same
+// headings, same number of code blocks). Pure text checks: nothing is run or installed.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,6 +18,8 @@ const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 const COMMAND_DOCS = [
   'README.md',
   'README.en.md',
+  'docs/GUIDE.md',
+  'docs/GUIDE.en.md',
   'skills/bunshin/SKILL.md',
   'docs/ACCEPTANCE.md',
   'docs/SECURITY.md',
@@ -238,7 +240,7 @@ test('docs: every `bunshin <command> --flag` exists in the code', async () => {
       }
     }
   }
-  assert.ok(manageBlocks >= 2, 'the manage subcommand blocks of both READMEs are checked');
+  assert.ok(manageBlocks >= 2, 'the manage subcommand blocks of both user guides are checked');
   assert.deepEqual(problems, []);
   assert.ok(checked > 150, `${checked} command lines checked`);
   assert.ok(flagCount > 100, `${flagCount} options checked`);
@@ -268,8 +270,8 @@ test('docs: install.sh flags exist in its parser', () => {
       }
     }
   }
-  // the table of install.sh options in both READMEs
-  for (const rel of ['README.md', 'README.en.md']) {
+  // the table of install.sh options in both user guides
+  for (const rel of ['docs/GUIDE.md', 'docs/GUIDE.en.md']) {
     const text = read(rel);
     for (const line of text.split('\n')) {
       const m = /^\|\s*`(--[a-z-]+)[^`]*`/.exec(line);
@@ -377,20 +379,22 @@ test('docs: relative links resolve', () => {
   assert.ok(checked > 5, `${checked} links checked`);
 });
 
-test('docs: README.en.md is a full counterpart of README.md', () => {
-  const zh = headings('README.md');
-  const en = headings('README.en.md');
-  assert.deepEqual(en.map((h) => h.level), zh.map((h) => h.level), 'same heading structure');
-  assert.ok(zh.length > 20);
-  const fencesZh = splitMarkdown(read('README.md')).fences;
-  const fencesEn = splitMarkdown(read('README.en.md')).fences;
-  assert.equal(fencesEn.length, fencesZh.length, 'same number of code blocks');
-  // the code itself is language-neutral apart from comments and placeholders: same languages
-  assert.deepEqual(fencesEn.map((f) => f.lang), fencesZh.map((f) => f.lang));
-  // and the same bunshin commands, in the same order
-  const cmds = (fences) => fences.flatMap((f) => f.body.split('\n').flatMap((l) => bunshinInvocations(l).map((i) => i.command)));
-  assert.deepEqual(cmds(fencesEn), cmds(fencesZh), 'same commands in the code blocks');
-});
+for (const [zhFile, enFile, minHeadings] of [['README.md', 'README.en.md', 5], ['docs/GUIDE.md', 'docs/GUIDE.en.md', 20]]) {
+  test(`docs: ${enFile} is a full counterpart of ${zhFile}`, () => {
+    const zh = headings(zhFile);
+    const en = headings(enFile);
+    assert.deepEqual(en.map((h) => h.level), zh.map((h) => h.level), 'same heading structure');
+    assert.ok(zh.length >= minHeadings);
+    const fencesZh = splitMarkdown(read(zhFile)).fences;
+    const fencesEn = splitMarkdown(read(enFile)).fences;
+    assert.equal(fencesEn.length, fencesZh.length, 'same number of code blocks');
+    // the code itself is language-neutral apart from comments and placeholders: same languages
+    assert.deepEqual(fencesEn.map((f) => f.lang), fencesZh.map((f) => f.lang));
+    // and the same bunshin commands, in the same order
+    const cmds = (fences) => fences.flatMap((f) => f.body.split('\n').flatMap((l) => bunshinInvocations(l).map((i) => i.command)));
+    assert.deepEqual(cmds(fencesEn), cmds(fencesZh), 'same commands in the code blocks');
+  });
+}
 
 test('docs-commands helpers: invocations, flags, quotes', () => {
   assert.deepEqual(bunshinInvocations('bunshin run gpu1 --timeout 60 -- ls -la'), [{ command: 'run', flags: ['--timeout'] }]);

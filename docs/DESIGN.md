@@ -193,7 +193,7 @@ Minimal SSH agent protocol server so `ssh` can use keys held only in memory:
 
 Each cap value: `"auto"` (allow silently), `"confirm"` (ask the person at this machine each time, §4.5), `"deny"`. Missing = `deny`. Caps not applicable to the OS evaluate to `deny` with reason `not supported on <os>`.
 
-Honest limits (UI and README must state them): `run` = everything the account can do, including editing bunshin's own files; path rules do not constrain `run`. `write` without `run` set to `auto` cannot change bunshin, the permission list, the ssh login files or the startup files of §4.4, but it can still change any other file the account may write, including programs and scripts the user runs later; the hard limit for a writer is `paths.write`. PDF tools need `run` too (§5.3). `relay` lets the peer open TCP connections from this machine to any host it can reach. On Windows the gate runs as an Administrator, so file tools run elevated; restrict them with path rules.
+Honest limits (UI and the user guide must state them): `run` = everything the account can do, including editing bunshin's own files; path rules do not constrain `run`. `write` without `run` set to `auto` cannot change bunshin, the permission list, the ssh login files or the startup files of §4.4, but it can still change any other file the account may write, including programs and scripts the user runs later; the hard limit for a writer is `paths.write`. PDF tools need `run` too (§5.3). `relay` lets the peer open TCP connections from this machine to any host it can reach. On Windows the gate runs as an Administrator, so file tools run elevated; restrict them with path rules.
 
 ### 4.2 peers.json
 

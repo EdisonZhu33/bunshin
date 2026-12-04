@@ -7,7 +7,7 @@ description: Deploy bunshin on a machine and operate the user's other machines t
 
 bunshin (影分身, "shadow clone") lets you, the AI on the user's **master** machine, operate the user's other machines over plain OpenSSH. The AI sees one MCP server named `bunshin`; every machine tool takes a required `machine` argument. Each target machine decides what you may do there with its own permission list, enforced by its gate. Capabilities: `read`, `write`, `run`, `admin` (Windows), `screen` (Windows), `input` (Windows), `transfer`, `forward` (ports of that machine itself), `relay` (that machine opens connections to other hosts for you; used by routes through it), `manage`. Each is `auto`, `confirm` (a person at that machine must click allow) or `deny`.
 
-User-facing docs are Chinese (README.md). Talk to the user in their language.
+User-facing docs are Chinese (README.md, full manual docs/GUIDE.md). Talk to the user in their language.
 
 ## Part 1: operating machines
 

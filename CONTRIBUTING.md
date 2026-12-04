@@ -26,7 +26,7 @@
 - `test/fixtures/` 里是假的 ssh、引擎、npm、claude、桌面助手、守门程序等替身。其中一部分要带可执行权限（`git ls-files -s test/fixtures` 里是 `100755`），提交时请保留；改动替身只能向后兼容，别的测试也在用它们。
 - 真实引擎的测试默认跳过：设 `BUNSHIN_TEST_ENGINE_DIR=<装好引擎的目录>`，或把引擎装进本仓库的 `.dev/engine`。经真实 sshd 的测试还需要 `BUNSHIN_TEST_SSHD=/usr/sbin/sshd`。
 - 测试可以用环境变量缩短计时，例如 `BUNSHIN_WATCH_MS`、`BUNSHIN_KEEPALIVE_MS`、`BUNSHIN_KEEPALIVE_DEAD_MS`、`BUNSHIN_GATE_IDLE_MS`、`BUNSHIN_GRANT_IDLE_MS` / `BUNSHIN_GRANT_MAX_MS` / `BUNSHIN_GRANT_SESSION_MS`、`BUNSHIN_JOB_KEEP_DAYS`、`BUNSHIN_SET_RUN_LEVEL_CMD`、`BUNSHIN_NODE_DIST`（完整列表见 `docs/DESIGN.md` 和各测试文件）。
-- `test/docs-commands.test.js` 检查 README、SKILL.md、验收清单里写到的 `bunshin` 命令和参数是否真的存在，以及中英文 README 的标题和代码块是否一一对应。改了命令行参数时，请同时改文档。
+- `test/docs-commands.test.js` 检查 README、使用手册（docs/GUIDE.md）、SKILL.md、验收清单里写到的 `bunshin` 命令和参数是否真的存在，以及中英文 README 和使用手册的标题和代码块是否一一对应。改了命令行参数时，请同时改文档。
 
 ### 引擎锁文件
 
@@ -72,7 +72,7 @@ Ground rules:
 - `test/fixtures/` holds stand-ins for ssh, the engine, npm, claude, the desktop helper, the gate and so on. Some must keep their executable bit (`100755` in `git ls-files -s test/fixtures`); keep it when committing. Change a fixture only in backward-compatible ways: other tests use it too.
 - Real-engine tests are skipped unless `BUNSHIN_TEST_ENGINE_DIR` names an installed engine or `.dev/engine` exists in the checkout. Tests through a real sshd also need `BUNSHIN_TEST_SSHD=/usr/sbin/sshd`.
 - Tests shorten timers with environment variables such as `BUNSHIN_WATCH_MS`, `BUNSHIN_KEEPALIVE_MS`, `BUNSHIN_KEEPALIVE_DEAD_MS`, `BUNSHIN_GATE_IDLE_MS`, `BUNSHIN_GRANT_IDLE_MS` / `BUNSHIN_GRANT_MAX_MS` / `BUNSHIN_GRANT_SESSION_MS`, `BUNSHIN_JOB_KEEP_DAYS`, `BUNSHIN_SET_RUN_LEVEL_CMD`, `BUNSHIN_NODE_DIST` (see `docs/DESIGN.md` and the test files for the rest).
-- `test/docs-commands.test.js` checks that every `bunshin` command and option named in the READMEs, SKILL.md and the acceptance checklist exists, and that the Chinese and English READMEs have the same headings and code blocks. When you change a command-line option, change the docs in the same commit.
+- `test/docs-commands.test.js` checks that every `bunshin` command and option named in the READMEs, the user guides (docs/GUIDE*.md), SKILL.md and the acceptance checklist exists, and that the Chinese and English READMEs and user guides have the same headings and code blocks. When you change a command-line option, change the docs in the same commit.
 
 ### Engine lockfile
 
