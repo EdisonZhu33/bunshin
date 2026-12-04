@@ -1,0 +1,44 @@
+{
+  "name": "bunshin-mcp",
+  "version": "0.1.0-beta.2",
+  "description": "One AI conversation for all your computers: an MCP server that lets Claude Code, Codex or any MCP client operate your other machines over OpenSSH. This package installs bunshin.",
+  "type": "module",
+  "bin": {
+    "bunshin-mcp": "bin/bunshin-mcp.mjs"
+  },
+  "files": [
+    "bin/",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "mcpName": "io.github.EdisonZhu33/bunshin",
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "claude-code",
+    "codex",
+    "ssh",
+    "remote",
+    "multi-machine",
+    "self-hosted"
+  ],
+  "homepage": "https://github.com/EdisonZhu33/bunshin#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/EdisonZhu33/bunshin.git"
+  },
+  "bugs": "https://github.com/EdisonZhu33/bunshin/issues",
+  "funding": {
+    "type": "individual",
+    "url": "https://ifdian.net/a/edisonz"
+  },
+  "license": "SEE LICENSE IN LICENSE",
+  "author": "EdisonZhu33",
+  "scripts": {
+    "prepack": "node -e \"require('fs').copyFileSync('../../LICENSE','LICENSE')\""
+  }
+}

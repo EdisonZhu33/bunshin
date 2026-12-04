@@ -480,6 +480,10 @@ export async function updateMachine(machineId, { bundle, onProgress = () => {}, 
     const { home, root } = parseHomeRoot(hs.body);
     if (h.isError || !(hs.kind === 'exit' && hs.code === 0) || !home) throw new Error(`Cannot find the home directory on ${machineId}: ${h.text.slice(0, 200)}`);
     const dest = win ? `${home.replace(/[\\/]+$/, '')}\\${UPDATE_BUNDLE_NAME}` : `${home.replace(/\/+$/, '')}/${UPDATE_BUNDLE_NAME}`;
+    // Do not keep this session idle through the upload: on a slow link the upload can take
+    // minutes and starve its keepalives, and ssh then drops it ("Connection closed"). Reopen after.
+    session.close();
+    session = null;
 
     onProgress(`上传 ${(size / 1024).toFixed(0)} KB 到 ${machineId}:${dest} …`);
     const { proc } = await spawnMode(machine, 'put', { path: dest, offset: 0, size, mkdirs: true, overwrite: true });
@@ -495,6 +499,7 @@ export async function updateMachine(machineId, { bundle, onProgress = () => {}, 
     if (reply.sha256 && reply.sha256 !== sha) throw new Error(`Upload to ${machineId} was corrupted (sha256 mismatch)`);
 
     onProgress(`在 ${machineId} 上运行 update …`);
+    session = await openGateSession(machine);
     const started = await session.call('job_start', { command: remoteUpdateCommand(win, dest, { root: win ? root : null }), name: 'bunshin update' });
     const jobId = /^Started job (\S+)/.exec(started.text)?.[1];
     if (started.isError || !jobId) throw new Error(`Could not start the update on ${machineId}: ${started.text.split('\n')[0].slice(0, 300)}`);
