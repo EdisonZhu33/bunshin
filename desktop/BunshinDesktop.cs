@@ -59,7 +59,7 @@ namespace Bunshin.Desktop
     internal static class Program
     {
         /// <summary>Keep in sync with src/core/version.js VERSION.</summary>
-        internal const string Version = "0.1.0";
+        internal const string Version = "0.1.0-beta.1";
         internal const string MutexName = @"Local\bunshin-desktop";
 
         internal static Options Opts;

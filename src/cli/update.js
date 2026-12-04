@@ -65,6 +65,7 @@ export async function main(args = []) {
     if (values.auto) finishAutoUpdate();
   }
   if (values.json) process.stdout.write(JSON.stringify(r) + '\n');
+  else if (r.unchanged) say(`已是最新版本 bunshin ${r.version}。`);
   else {
     for (const w of r.warnings) say(`注意：${w}`);
     say(r.previous && r.previous !== r.version ? `已从 ${r.previous} 更新到 ${r.version}。回滚：bunshin update --rollback` : `已安装 bunshin ${r.version}。回滚：bunshin update --rollback`);

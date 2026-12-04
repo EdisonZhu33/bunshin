@@ -143,7 +143,7 @@ function updateState(m) {
   const mine = S.state && S.state.version;
   const latest = S.update && S.update.latest;
   if (m.self) {
-    if (latest && latest.commit && !latest.same) return [t('set.upd.available'), '.is-new', true];
+    if (latest && latest.version && !latest.same) return [t('set.upd.available'), '.is-new', true];
     return [latest && latest.same ? t('set.upd.latest') : t('set.upd.unchecked'), '', false];
   }
   if (m.checking) return [t('status.checking'), '', false];

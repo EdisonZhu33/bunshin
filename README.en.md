@@ -4,7 +4,7 @@ English | [简体中文](README.md)
 
 > Talk to an AI on one computer and let it operate all your other computers at once. Free, no usage limits, and nothing goes through a cloud service.
 
-[Post-install checklist](docs/ACCEPTANCE.md) · [Security](docs/SECURITY.md) · [Third-party notices](NOTICE.md) · [Contributing](CONTRIBUTING.md)
+**[⬇ Download installers](https://github.com/EdisonZhu33/bunshin/releases/latest)** · [Post-install checklist](docs/ACCEPTANCE.md) · [Security](docs/SECURITY.md) · [Third-party notices](NOTICE.md) · [Contributing](CONTRIBUTING.md)
 
 ---
 
@@ -27,15 +27,15 @@ For example, you can just say: "Copy the trained model from the lab server to th
 
 ## Why bunshin
 
-Desktop Commander has an official remote option (Desktop Commander Remote). It works well, but a few things did not fit us:
+Compared with other remote-control products:
 
-| | Official Remote | bunshin |
+| | Other products | bunshin |
 |---|---|---|
-| Connection | Relayed through the vendor's cloud service | Your machines connect to each other directly over OpenSSH (LAN, Tailscale or a jump host); no third-party server is involved |
-| Cost and limits | Depends on the official plan; calls count against a quota | Free, no limits |
-| Account | You have to sign up and log in | No account needed |
+| Connection | Usually relayed through the vendor's cloud service | Your machines connect to each other directly over OpenSSH (LAN, Tailscale or a jump host); no third-party server is involved |
+| Cost and limits | Depends on the plan; calls usually count against a quota | Free, no limits |
+| Account | Usually you have to sign up and log in | No account needed |
 
-(For the official Remote, its own documentation is authoritative.)
+(Products differ; their own documentation is authoritative.)
 
 bunshin also does these things:
 
@@ -45,41 +45,62 @@ bunshin also does these things:
 - **Every operation is logged.** The audit log is written on the machine being accessed.
 - **No home-made security.** Encryption and authentication are left entirely to OpenSSH. bunshin implements no encryption or authentication protocol of its own.
 
-bunshin is not meant to replace the official Remote. If you have both, and bunshin keeps failing to connect to a machine, the AI switches to the official Remote and tells you (see [Using it from an AI client](#using-it-from-an-ai-client)).
+bunshin also works alongside other products. If you have both, and bunshin keeps failing to connect to a machine, the AI switches to the other product and tells you (see [Using it from an AI client](#using-it-from-an-ai-client)).
 
 ## How it works
 
 ```
-┌ Master: the machine with the AI client
-│
-│  Claude Code / Codex / any MCP client
-│        │  MCP (stdio)
-│        ▼
-│  bunshin gateway ───────────────┐  everyday AI work, uses the "AI key"
-│  bunshin ui / bunshin manage ───┤  changes permissions, uses the "admin key", needs the management passphrase
-└                                 │
-                                  │  OpenSSH (tried in order: direct → Tailscale → jump host or relay)
-                                  ▼
-┌ Target machine: a clone
-│
-│  sshd ── this key can only start ──▶ bunshin gate
-│                                      ├─ checks every call against this machine's permission list: auto / confirm / deny
-│                                      ├─ writes the audit log
-│                                      ├─ Desktop Commander engine: files, search, processes
-│                                      ├─ built-in tools: run, file transfer, background jobs, system status, notes
-│                                      └─ desktop helper (Windows only): screenshots, keyboard/mouse, clipboard, confirm dialogs, tray icon
-└
+you ──chat──▶ AI client (Claude Code / Codex …)
+                 │  MCP
+                 ▼
+             bunshin (master)
+                 │  SSH: LAN / Tailscale / relay
+                 ├──▶ machine A: its gate allows what you granted ✔
+                 ├──▶ machine B: its gate allows what you granted ✔
+                 └──▶ machine C: anything not granted is refused  ✘
 ```
 
-Key design points:
+- Every machine runs the same program. Connections and encryption are left to OpenSSH; no cloud service is involved.
+- Permissions are stored and checked on the machine being accessed. The AI's key can do work but cannot change permissions; that takes your management passphrase.
 
-- **Every machine installs the same program** and turns on different parts depending on its role. On the master, the AI client starts `bunshin gateway`. On a target, sshd starts `bunshin gate` (the gate). One machine can be both a master and a target.
-- **bunshin's public keys go into `authorized_keys` with `restrict` and a forced command.** That key can only start the gate. It cannot get a normal SSH login or use SSH's own port forwarding. What it can do is decided entirely by the gate, based on the permission list. bunshin only manages its own marked block and never touches your other lines.
-- **Two keys.** The "AI key" is for the AI's everyday work and is not encrypted (the AI has to be able to use it directly). The "admin key" is for changing permissions. It is encrypted with the **management passphrase** you set during install and is only decrypted in memory. So the AI can work through bunshin, but it cannot quietly grant itself more rights. For the limits of this, see [Real limits of permissions](#real-limits-of-permissions-please-read).
-- **The engine is Desktop Commander**, running as a child process behind the gate. Every call is checked by the gate first and only then passed to the engine. The engine's telemetry is turned off, and it does not download a browser on its own.
-- **Notes.** Each machine has notes written for the AI (for example "This is Windows PowerShell 5.1; separate commands with `;`, not `&&`"). They come to the AI with the first result from that machine, and again after they change.
+For the details, see the [design document](docs/DESIGN.md) and the [security notes](docs/SECURITY.md).
 
 ## Install
+
+> [!TIP]
+> **Recommended: install from the installer package.** The packages include Node.js and the engine, so nothing is downloaded during the install: double-click on Windows, one command on Linux.
+
+### ⭐ Option 1: Installer package (recommended)
+
+Download the file for your system from **[Releases](https://github.com/EdisonZhu33/bunshin/releases/latest)**:
+
+| System | File |
+|---|---|
+| Windows 10 / 11 (64-bit) | `bunshin-setup-<version>.exe` |
+| Linux (x86_64) | `bunshin-<version>-linux-x64.tar.gz` |
+
+**Windows:** double-click the exe and follow the wizard:
+
+1. The first run may show "Windows protected your PC": the beta is not code-signed yet, so click **More info → Run anyway**.
+2. Choose what this computer is for: AI may operate it, or it only accesses other machines.
+3. Enter a pairing code if you have one (to join a master, see "Adding machines").
+4. On a first install, set the **management passphrase** (it cannot be recovered, so keep it safe).
+
+The installer needs administrator rights and does the same as the Windows part of the one-line install below. Uninstall it from Settings → Apps.
+
+**Linux:**
+
+```sh
+tar -xzf bunshin-<version>-linux-x64.tar.gz
+cd bunshin-<version>-linux-x64
+sh install.sh                    # master only
+sh install.sh --gate             # this machine can be accessed too
+sh install.sh --pair <code>      # join a master with a pairing code
+```
+
+No root needed. For the other options see `sh install.sh --help`; they are the same as for the Linux one-line install below.
+
+### Option 2: One-line install
 
 **Requirements:**
 
@@ -93,14 +114,14 @@ During install you set a **management passphrase**. You need it to change permis
 
 When there is no terminal to type a passphrase into (for example in a scripted install), the install skips the admin key and at the end prints the two commands that add it later: run `bunshin init` on this machine to set the management passphrase, then `bunshin machine admin-key <machine>` (or `--all`) to register the new admin key on machines you have already added. The second command runs a `bunshin peer set` on that machine with the AI key, so it needs `run` allowed there (auto, or confirm with someone there to click allow; on a Windows target also `admin`); when that is not possible, it prints the command to run on that machine by hand.
 
-The one-line install commands below download from the public repository on GitHub. When that does not work (the repository is not public yet, or the machine cannot reach GitHub), there are two ways around it: set the environment variable `BUNSHIN_INSTALL_BASE` to the address of your own mirror (it must serve `install.sh`, `install.ps1`, `uninstall.ps1` and the program package `bunshin.tgz`, a tar.gz of the repository with one top-level directory); or copy the bunshin folder to the machine and install offline with `--from-dir` / `-FromDir`.
+The one-line install commands download from GitHub Releases. When the machine cannot reach GitHub, there are two ways around it: set the environment variable `BUNSHIN_INSTALL_BASE` to the address of your own mirror (it must serve `install.sh`, `install.ps1`, `uninstall.ps1` and the program package `bunshin.tgz`, the files of the same names in Releases); or copy the bunshin folder to the machine and install offline with `--from-dir` / `-FromDir`.
 
-### Windows
+#### Windows
 
 Open PowerShell **as Administrator** and run:
 
 ```powershell
-irm https://raw.githubusercontent.com/EdisonZhu33/bunshin/main/install/install.ps1 | iex
+irm https://github.com/EdisonZhu33/bunshin/releases/latest/download/install.ps1 | iex
 ```
 
 (If it is not running as Administrator, the script asks for elevation itself.) The install script does the following, in order. It records every change it makes to system settings (sshd, firewall, PATH), and uninstall reverts only what it changed:
@@ -122,7 +143,7 @@ bunshin's keys and machine list belong to the account that runs the installer. I
 To install with options, download the script first and then run it:
 
 ```powershell
-irm https://raw.githubusercontent.com/EdisonZhu33/bunshin/main/install/install.ps1 -OutFile install.ps1
+irm https://github.com/EdisonZhu33/bunshin/releases/latest/download/install.ps1 -OutFile install.ps1
 powershell -ExecutionPolicy Bypass -File .\install.ps1 -SshPort 2222 -NoMcp
 ```
 
@@ -144,16 +165,16 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1 -SshPort 2222 -NoMcp
 | `-AsCurrentAccount` | On the first install, accept that the account running the installer is not the desktop user (see above) |
 | `-Yes` | Do not ask whether to continue |
 
-### Linux / macOS
+#### Linux / macOS
 
-No sudo needed, and the system's sshd settings are not changed.
+(macOS support is still in development and not fully verified.) No sudo needed, and the system's sshd settings are not changed.
 
 ```sh
 # Master only: use the AI on this machine to operate other machines
-curl -fsSL https://raw.githubusercontent.com/EdisonZhu33/bunshin/main/install/install.sh | sh
+curl -fsSL https://github.com/EdisonZhu33/bunshin/releases/latest/download/install.sh | sh
 
 # This machine will also be accessed (or other machines will join it with a pairing code)
-curl -fsSL https://raw.githubusercontent.com/EdisonZhu33/bunshin/main/install/install.sh | sh -s -- --gate
+curl -fsSL https://github.com/EdisonZhu33/bunshin/releases/latest/download/install.sh | sh -s -- --gate
 ```
 
 The program is installed in `~/.local/share/bunshin` and the command in `~/.local/bin/bunshin` (make sure `~/.local/bin` is on your `PATH`; the install script tells you which file to change, on macOS `~/.zprofile`).
@@ -192,12 +213,12 @@ Once a machine is added, **the master has every right on it (including manage)**
 
    ```powershell
    # Windows (PowerShell as Administrator)
-   $c='bunshin1.<code>'; irm https://raw.githubusercontent.com/EdisonZhu33/bunshin/main/install/install.ps1 | iex
+   $c='bunshin1.<code>'; irm https://github.com/EdisonZhu33/bunshin/releases/latest/download/install.ps1 | iex
    ```
 
    ```sh
    # Linux / macOS
-   curl -fsSL https://raw.githubusercontent.com/EdisonZhu33/bunshin/main/install/install.sh | sh -s -- --pair bunshin1.<code>
+   curl -fsSL https://github.com/EdisonZhu33/bunshin/releases/latest/download/install.sh | sh -s -- --pair bunshin1.<code>
    ```
 
    If bunshin is already installed on the new machine, just run `bunshin pair join bunshin1.<code>`.
@@ -433,7 +454,7 @@ The AI first calls `machines` to see the machines, whether they are online, what
 
 When a background job started with `job_start` ends, the AI sees a one-line notice (job name, exit code, how long ago it ended) in the next result from that machine; if someone is logged in to that machine's desktop, a system notification pops up there too. Both, and the `notify` tool, follow the Notifications switch in that machine's Settings.
 
-**Fallback rule:** if bunshin's tools fail to connect to a machine 3 times in a row (connection errors, not permission denials and not a command's own failure), and you also have the official Desktop Commander Remote (`desktop-commander-remote` in Claude Code, `desktop-commander` in Codex), the AI switches to it and tells you.
+**Fallback rule:** if bunshin's tools fail to connect to a machine 3 times in a row (connection errors, not permission denials and not a command's own failure), and you also have another remote-control product (for example `desktop-commander-remote` in Claude Code or `desktop-commander` in Codex), the AI switches to it and tells you.
 
 ## Tools
 
@@ -684,7 +705,7 @@ After uninstalling a target machine, remember to run `bunshin machine remove <ma
 
 ## Current status
 
-This is v0.1:
+This is the 0.1.0 beta:
 
 - Screenshots, keyboard and mouse, clipboard and confirm dialogs only work on Windows (through the desktop helper);
 - "Push from the master" only supports Linux / macOS targets; for Windows, use a pairing code;
@@ -692,6 +713,11 @@ This is v0.1:
 - `write_pdf` needs Chrome, Chromium or Edge installed on that machine, and the `run` capability;
 - The Windows parts (install, uninstall, desktop helper, confirm dialogs) have not been fully verified on every Windows version; the checks to do on real machines are listed in [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md);
 - There is no auto-update on Windows.
+
+### Next
+
+- Support for Mac and mobile devices is in development.
+- Spreading the word and tips are welcome: if bunshin helps you, share it with friends, or tip the author.
 
 ## License
 

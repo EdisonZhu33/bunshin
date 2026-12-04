@@ -1,4 +1,4 @@
-// Update (DESIGN §14): replace ROOT/app from a bundle or the GitHub main tarball (previous app
+// Update (DESIGN §14): replace ROOT/app from a bundle or the verified release tarball (previous app
 // kept as ROOT/app.prev), re-run the engine install when the pinned engine changed, rebuild the
 // Windows desktop helper; or push a bundle to another machine and run the update there.
 
@@ -21,49 +21,21 @@ import { gateAccessState } from './gate-access.js';
 import { acquireLock } from './lockfile.js';
 import { parseHomeRoot, parseRunStatus, psq, remoteHomeRootCommand, remoteLauncher, replyTimeout, shq } from './remote.js';
 
-export const REPO = 'EdisonZhu33/bunshin';
-/** Default source: the main branch tarball (BUNSHIN_UPDATE_URL overrides). */
-export const MAIN_TARBALL = `https://github.com/${REPO}/archive/refs/heads/main.tar.gz`;
-/** Install stamp written into ROOT/app by installers and update: {version, source, commit, installed}. */
+import { compareVersions, latestRelease } from './release.js';
+export { latestVersion } from './release.js';
+
 export const STAMP_FILE = '.bunshin-stamp.json';
 
-/**
- * Latest commit sha of main (best effort, 10 s), or null.
- * @returns {Promise<string|null>}
- */
-export async function latestCommit() {
-  try {
-    const res = await fetch(`https://api.github.com/repos/${REPO}/commits/main`, {
-      headers: { Accept: 'application/vnd.github.sha', 'User-Agent': 'bunshin-update' },
-      signal: AbortSignal.timeout(10000),
-    });
-    if (!res.ok) return null;
-    const sha = (await res.text()).trim();
-    return /^[0-9a-f]{40}$/.test(sha) ? sha : null;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Download the app tarball into `dir`. Pinned to the latest commit when the GitHub API answers.
- * @param {string} dir
- * @param {{onProgress?:(msg:string)=>void}} [opts]
- * @returns {Promise<{file:string, commit:string|null, url:string}>}
- */
-export async function downloadApp(dir, { onProgress = () => {} } = {}) {
-  let url = process.env.BUNSHIN_UPDATE_URL || '';
-  let commit = null;
-  if (!url) {
-    commit = await latestCommit();
-    url = commit ? `https://github.com/${REPO}/archive/${commit}.tar.gz` : MAIN_TARBALL;
-  }
+async function downloadApp(dir, release, onProgress) {
+  const { url } = release;
   onProgress(`下载 ${url} …`);
   const res = await fetch(url, { headers: { 'User-Agent': 'bunshin-update' }, signal: AbortSignal.timeout(5 * 60000) });
   if (!res.ok || !res.body) throw new Error(`Download failed: HTTP ${res.status} for ${url}`);
   const file = path.join(dir, 'bunshin-download.tgz');
   await pipeline(Readable.fromWeb(res.body), fs.createWriteStream(file));
-  return { file, commit, url };
+  if (sha256File(file) !== release.sha256) throw new Error('bunshin.tgz SHA-256 mismatch');
+  if (fs.statSync(file).size !== release.size) throw new Error('bunshin.tgz size mismatch');
+  return file;
 }
 
 /** Write the install stamp into an app directory. */
@@ -284,20 +256,23 @@ async function updateLocked({ tgz, onProgress, root, engine, windows, exec, inst
   const tmp = fs.mkdtempSync(windows ? path.join(root, 'tmp-update-') : path.join(os.tmpdir(), 'bunshin-update-'));
   const warnings = [];
   try {
-    let commit = null;
-    let source = 'bundle';
-    if (!tgz) {
-      const d = await downloadApp(tmp, { onProgress });
-      tgz = d.file;
-      commit = d.commit;
-      source = 'github';
-    }
-    onProgress(`解压 ${path.basename(tgz)} …`);
-    const { appRoot, version, engineVersion } = extractBundle(tgz, path.join(tmp, 'x'));
     let previous = null;
     try {
       previous = readAppVersion(path.join(root, 'app')).version;
     } catch { /* first install */ }
+
+    let release;
+    if (!tgz) {
+      release = await latestRelease();
+      const current = previous || VERSION;
+      if (compareVersions(release.version, current) <= 0) {
+        return { version: current, previous, unchanged: true, engine: 'unchanged', warnings };
+      }
+      tgz = await downloadApp(tmp, release, onProgress);
+    }
+    onProgress(`解压 ${path.basename(tgz)} …`);
+    const { appRoot, version, engineVersion } = extractBundle(tgz, path.join(tmp, 'x'));
+    if (release && version !== release.version) throw new Error('Bundle version differs from latest.json');
 
     // 2. Swap, with the helper stopped only for as long as it takes.
     const helper = helperControl({ windows, exec, root });
@@ -308,7 +283,7 @@ async function updateLocked({ tgz, onProgress, root, engine, windows, exec, inst
       const { app } = install(appRoot, { root });
       // Before anything else can fail: the task in `finally` needs an exe to start.
       helper.carryOver();
-      writeStamp(app, { version, source, commit });
+      writeStamp(app, { version, source: release ? 'release' : 'bundle' });
 
       const installed = installedEngineVersion(engineDirOf(root));
       if (engine && engineVersion && installed !== engineVersion) {
@@ -325,7 +300,7 @@ async function updateLocked({ tgz, onProgress, root, engine, windows, exec, inst
     // 3. The new app writes authorized_keys in its own format.
     const gateSync = syncGate();
     if (!gateSync.ok) warnings.push(`authorized_keys 没有同步（${gateSync.error}）；请运行 \`bunshin gate sync\`${windows ? '（管理员终端）' : ''}`);
-    return { version, previous, commit, engine: engineState, warnings, gateSync };
+    return { version, previous, commit: null, engine: engineState, warnings, gateSync };
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

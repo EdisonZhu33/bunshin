@@ -11,7 +11,7 @@ import { VERSION } from '../core/version.js';
 import { sleepSync } from '../core/store.js';
 
 /** Top-level entries of a checkout that never go into a bundle. */
-export const BUNDLE_EXCLUDES = Object.freeze(['.git', '.dev', 'test', 'node_modules']);
+export const BUNDLE_EXCLUDES = Object.freeze(['.git', '.dev', 'test', 'node_modules', 'dist', 'scripts']);
 /** Directory names skipped at any depth. */
 const NESTED_EXCLUDES = new Set(['.git', 'node_modules']);
 
@@ -30,7 +30,7 @@ export function tarBinary() {
  * Run tar with stdin/stdout bound to file descriptors (so file names never reach tar's
  * `host:path` parsing). Throws with tar's last stderr line on failure.
  */
-function runTar(args, { stdin = 'ignore', stdout = 'ignore', cwd } = {}) {
+export function runTar(args, { stdin = 'ignore', stdout = 'ignore', cwd } = {}) {
   const r = spawnSync(tarBinary(), args, { stdio: [stdin, stdout, 'pipe'], cwd, windowsHide: true, timeout: 30 * 60000 });
   if (r.error) throw new Error(`tar failed: ${r.error.code === 'ENOENT' ? `${tarBinary()} not found` : r.error.message}`);
   if (r.status !== 0) {
@@ -181,6 +181,14 @@ export function readAppVersion(dir) {
   if (pkg.name !== 'bunshin') throw new Error(`${dir} is not a bunshin app (package name "${pkg.name}")`);
   let engineVersion = null;
   try {
+    // Release builds minify JS identifiers. Read the data shipped for npm ci first.
+    const pins = fs.readdirSync(path.join(dir, 'engine')).filter(name => /^package-[0-9].*\.json$/.test(name));
+    if (pins.length === 1) {
+      const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'engine', pins[0]), 'utf8'));
+      engineVersion = manifest.dependencies['@wonderwhy-er/desktop-commander'] || null;
+    }
+  } catch { /* old layout */ }
+  if (!engineVersion) try {
     const src = fs.readFileSync(path.join(dir, 'src', 'core', 'version.js'), 'utf8');
     const m = /ENGINE\s*=[^;]*?version\s*:\s*'([^']+)'/.exec(src);
     if (m) engineVersion = m[1];

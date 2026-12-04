@@ -1,7 +1,7 @@
 #!/bin/sh
 # bunshin（影分身）installer for Linux / macOS. POSIX sh, no sudo. DESIGN §13.1.
 #
-#   curl -fsSL https://raw.githubusercontent.com/EdisonZhu33/bunshin/main/install/install.sh | sh
+#   curl -fsSL https://github.com/EdisonZhu33/bunshin/releases/latest/download/install.sh | sh
 #   curl -fsSL .../install.sh | sh -s -- --pair <配对码>
 #   sh install/install.sh --from-dir . --gate
 #
@@ -17,7 +17,7 @@
 
 set -eu
 
-REPO="EdisonZhu33/bunshin"
+REPO=""
 REF=""
 NODE_DIST=${BUNSHIN_NODE_DIST:-"https://nodejs.org/dist/latest-v24.x"}
 # The tool engine declares engines.node >= 22.12.0. A system Node is used only from that
@@ -40,6 +40,7 @@ NO_MCP=0
 PAIR=""
 PASS_ENV=""
 ENGINE_FROM=""
+NODE_FROM=""
 
 usage() {
   cat <<'USAGE'
@@ -59,6 +60,7 @@ bunshin（影分身）安装脚本（Linux / macOS，不需要 sudo）
   --pair CODE           用配对码加入主控（同时启用 --gate）
   --no-mcp              不注册到 Claude Code / Codex，也不写说明块
   --passphrase-env VAR  从环境变量 VAR 读取管理密码
+  --node-from FILE      无合适系统 Node 时从本机压缩包安装 Node.js（离线）
   --engine-from TGZ     从准备好的引擎包安装引擎（离线）
   --yes, -y             为了和 install.ps1 写法一致而接受，没有作用：本脚本不逐项询问；
                         有终端时仍会询问管理密码（用 --passphrase-env 可以免询问）
@@ -89,6 +91,8 @@ while [ "$#" -gt 0 ]; do
     --pair=*) PAIR=${1#*=}; GATE=1; shift ;;
     --passphrase-env) need "$@"; PASS_ENV=$2; shift 2 ;;
     --passphrase-env=*) PASS_ENV=${1#*=}; shift ;;
+    --node-from) need "$@"; NODE_FROM=$2; shift 2 ;;
+    --node-from=*) NODE_FROM=${1#*=}; shift ;;
     --engine-from) need "$@"; ENGINE_FROM=$2; shift 2 ;;
     --engine-from=*) ENGINE_FROM=${1#*=}; shift ;;
     --yes|-y) shift ;;
@@ -98,11 +102,12 @@ while [ "$#" -gt 0 ]; do
 done
 
 # Where the app comes from when neither --bundle nor --from-dir is given (CONTRACTS P.4).
-APP_URL=""
+APP_URL="https://github.com/EdisonZhu33/bunshin/releases/latest/download/bunshin.tgz"
 if [ -n "${BUNSHIN_INSTALL_BASE:-}" ]; then
   BASE=${BUNSHIN_INSTALL_BASE%/}
   case "$BASE" in
     https://raw.githubusercontent.com/*/*/*/install)
+      APP_URL=""
       rest=${BASE#https://raw.githubusercontent.com/}
       rest=${rest%/install}
       owner=${rest%%/*}
@@ -130,6 +135,7 @@ abspath() {
   esac
 }
 [ -z "$BUNDLE" ] || BUNDLE=$(abspath "$BUNDLE")
+[ -z "$NODE_FROM" ] || NODE_FROM=$(abspath "$NODE_FROM")
 [ -z "$ENGINE_FROM" ] || ENGINE_FROM=$(abspath "$ENGINE_FROM")
 [ -z "$FROM_DIR" ] || FROM_DIR=$(CDPATH='' cd -- "$FROM_DIR" 2>/dev/null && pwd) || die "目录不存在：$FROM_DIR"
 
@@ -255,35 +261,49 @@ install_node() {
     warn "这是 musl 系统（如 Alpine）：Node.js 官方没有 musl 版本可下载，请先用包管理器安装 nodejs（>= $NODE_NEED）再运行"
     return 1
   fi
-  say "下载 Node.js（$nos-$narch）…"
-  fetch "$NODE_DIST/SHASUMS256.txt" "$TMP/SHASUMS256.txt" || { warn "下载失败：$NODE_DIST/SHASUMS256.txt"; return 1; }
-  line=$(grep -E "^[0-9a-f]{64}  node-v[0-9]+\.[0-9]+\.[0-9]+-$nos-$narch\.tar\.gz\$" "$TMP/SHASUMS256.txt" | head -n 1 || true)
-  if [ -z "$line" ]; then
-    # A real release listing without this platform: no build exists. Anything else (a captive
-    # portal page, a broken mirror) is a download problem that a later re-run can get past.
-    if grep -qE "^[0-9a-f]{64}  node-v[0-9]+\.[0-9]+\.[0-9]+-" "$TMP/SHASUMS256.txt"; then NODE_NO_BUILD=1; fi
-    warn "$NODE_DIST 上没有 $nos-$narch 的 Node.js"
-    return 1
+  if [ -n "$NODE_FROM" ]; then
+    archive=$NODE_FROM
+    [ -f "$archive" ] || die "找不到 Node.js 包：$archive"
+  else
+    say "下载 Node.js（$nos-$narch）…"
+    fetch "$NODE_DIST/SHASUMS256.txt" "$TMP/SHASUMS256.txt" || { warn "下载失败：$NODE_DIST/SHASUMS256.txt"; return 1; }
+    line=$(grep -E "^[0-9a-f]{64}  node-v[0-9]+\.[0-9]+\.[0-9]+-$nos-$narch\.tar\.gz\$" "$TMP/SHASUMS256.txt" | head -n 1 || true)
+    if [ -z "$line" ]; then
+      # A real release listing without this platform: no build exists. Anything else (a captive
+      # portal page, a broken mirror) is a download problem that a later re-run can get past.
+      if grep -qE "^[0-9a-f]{64}  node-v[0-9]+\.[0-9]+\.[0-9]+-" "$TMP/SHASUMS256.txt"; then NODE_NO_BUILD=1; fi
+      warn "$NODE_DIST 上没有 $nos-$narch 的 Node.js"
+      return 1
+    fi
+    sum=${line%% *}
+    file=${line##* }
+    dlv=${file#node-v}
+    dlv=${dlv%%-*}
+    if ! version_ge "$dlv" "$NODE_NEED"; then warn "$NODE_DIST 提供的 Node.js $dlv 低于 $NODE_NEED"; return 1; fi
+    fetch "$NODE_DIST/$file" "$TMP/$file" || { warn "下载失败：$NODE_DIST/$file"; return 1; }
+    actual=$(sha256_of "$TMP/$file")
+    if [ "$actual" != "$sum" ]; then warn "Node.js 下载校验失败（SHA256 不匹配）"; return 1; fi
+    archive="$TMP/$file"
   fi
-  sum=${line%% *}
-  file=${line##* }
-  dlv=${file#node-v}
-  dlv=${dlv%%-*}
-  if ! version_ge "$dlv" "$NODE_NEED"; then warn "$NODE_DIST 提供的 Node.js $dlv 低于 $NODE_NEED"; return 1; fi
-  fetch "$NODE_DIST/$file" "$TMP/$file" || { warn "下载失败：$NODE_DIST/$file"; return 1; }
-  actual=$(sha256_of "$TMP/$file")
-  if [ "$actual" != "$sum" ]; then warn "Node.js 下载校验失败（SHA256 不匹配）"; return 1; fi
   rm -rf "$TMP/node"
   mkdir -p "$TMP/node" "$ROOT"
-  tar -xzf "$TMP/$file" -C "$TMP/node" || { warn "无法解压 $file"; return 1; }
+  tar -xf "$archive" -C "$TMP/node" --strip-components=1 || { warn "无法解压 $archive"; return 1; }
   rm -rf "$ROOT/node.new" "$ROOT/node.old"
-  mv "$TMP/node/${file%.tar.gz}" "$ROOT/node.new"
+  mv "$TMP/node" "$ROOT/node.new"
   # Never swap in a Node that cannot start (wrong libc, truncated archive, ROOT mounted noexec).
   # Checked in its final file system: the temporary directory may not allow running programs.
   if ! "$ROOT/node.new/bin/node" -v >/dev/null 2>&1; then
     rm -rf "$ROOT/node.new"
     warn "下载的 Node.js 无法在本机运行"
     return 1
+  fi
+  if [ -n "$NODE_FROM" ]; then
+    candidate="$ROOT/node.new/bin/node"
+    platform=$("$candidate" -p 'process.platform + "-" + process.arch') || return 1
+    if [ "$platform" != "$nos-$narch" ] || ! version_ge "$(node_version "$candidate")" "$NODE_NEED"; then
+      rm -rf "$ROOT/node.new"
+      die "Node.js 包需要匹配 $nos-$narch，版本 >= $NODE_NEED"
+    fi
   fi
   if [ -d "$ROOT/node" ]; then mv "$ROOT/node" "$ROOT/node.old"; fi
   mv "$ROOT/node.new" "$ROOT/node"
@@ -297,7 +317,7 @@ copy_app() {
   mkdir -p "$2"
   for f in "$1"/* "$1"/.[!.]* "$1"/..?*; do
     [ -e "$f" ] || [ -h "$f" ] || continue
-    case "${f##*/}" in .git|.dev|test|node_modules) continue ;; esac
+    case "${f##*/}" in .git|.dev|dist|scripts|test|node_modules) continue ;; esac
     cp -RP "$f" "$2/"
   done
 }
@@ -336,6 +356,8 @@ if find_node; then
   say "使用 Node.js：$NODE（$("$NODE" -v)）"
 elif install_node; then
   :
+elif [ -n "$NODE_FROM" ]; then
+  die "无法安装离线 Node.js：$NODE_FROM"
 elif [ -n "$NODE_NO_BUILD" ] && [ ! -d "$ROOT/app" ]; then
   # No download exists for this system and there is no install to keep working: a fresh install
   # on the old Node would end with an engine that can never be installed.

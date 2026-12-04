@@ -14,14 +14,14 @@ import { updateLockFile } from '../src/ops/update.js';
 const env = setupTempEnv('bt-ops-au-');
 after(() => env.cleanup());
 
-const SHA_A = 'a'.repeat(40);
-const SHA_B = 'b'.repeat(40);
+const BETA1 = '0.1.0-beta.1';
+const BETA2 = '0.1.0-beta.2';
 const app = path.join(env.broot, 'app');
 const started = [];
-const opts = (extra) => ({ os: 'linux', root: env.broot, app, latest: async () => SHA_B, start: (root) => { started.push(root); return undefined; }, ...extra });
-const stamp = (commit) => {
+const opts = (extra) => ({ os: 'linux', root: env.broot, app, latest: async () => BETA2, start: (root) => { started.push(root); return undefined; }, ...extra });
+const stamp = (version) => {
   fs.mkdirSync(app, { recursive: true });
-  fs.writeFileSync(path.join(app, '.bunshin-stamp.json'), JSON.stringify({ version: '0.1.0', source: 'github', commit }));
+  fs.writeFileSync(path.join(app, '.bunshin-stamp.json'), JSON.stringify({ version, source: 'release' }));
 };
 const state = () => JSON.parse(fs.readFileSync(updateStateFile(), 'utf8'));
 const switchOn = (on) => {
@@ -34,7 +34,7 @@ const T0 = Date.parse('2026-12-03T12:00:00Z');
 test('no gate: off; a gate with the switch off (the default): off', async () => {
   assert.deepEqual(await maybeAutoUpdate(opts()), { started: false, reason: 'off' });
   initGate({ id: 'm1', name: 'm1' });
-  stamp(SHA_A);
+  stamp(BETA1);
   assert.deepEqual(await maybeAutoUpdate(opts()), { started: false, reason: 'off' });
   assert.equal(started.length, 0);
   assert.ok(!fs.existsSync(updateStateFile()), 'nothing is recorded while the switch is off');
@@ -50,22 +50,22 @@ test('only an installed copy updates itself', async () => {
   // running from somewhere else than <root>/app (a source checkout, the test suite)
   assert.deepEqual(await maybeAutoUpdate(opts({ app: '/somewhere/else', now: T0 })), { started: false, reason: 'not-installed' });
   // the defaults of this very process: the repo checkout
-  assert.deepEqual(await maybeAutoUpdate({ os: 'linux', latest: async () => SHA_B, start: () => { throw new Error('must not start'); } }), { started: false, reason: 'not-installed' });
+  assert.deepEqual(await maybeAutoUpdate({ os: 'linux', latest: async () => BETA2, start: () => { throw new Error('must not start'); } }), { started: false, reason: 'not-installed' });
   // <root>/app without an install stamp
   fs.rmSync(path.join(app, '.bunshin-stamp.json'));
   assert.deepEqual(await maybeAutoUpdate(opts({ now: T0 })), { started: false, reason: 'not-installed' });
-  stamp(SHA_A);
+  stamp(BETA1);
   assert.equal(started.length, 0);
 });
 
 test('on: starts once, records the check in the gate directory, not again within 24 h', async () => {
   const r = await maybeAutoUpdate(opts({ now: T0, trigger: 'gate' }));
-  assert.deepEqual(r, { started: true, commit: SHA_B });
+  assert.deepEqual(r, { started: true, version: BETA2 });
   assert.deepEqual(started, [env.broot]);
   assert.equal(path.dirname(updateStateFile()), env.gate);
   assert.equal(path.dirname(updateLogFile()), path.join(env.gate, 'logs'));
   assert.equal(state().checked, T0);
-  assert.equal(state().commit, SHA_B);
+  assert.equal(state().version, BETA2);
   // the other trigger a moment later, and anything within a day
   assert.deepEqual(await maybeAutoUpdate(opts({ now: T0 + 1000, trigger: 'gateway' })), { started: false, reason: 'recent' });
   assert.deepEqual(await maybeAutoUpdate(opts({ now: T0 + CHECK_INTERVAL_MS - 1 })), { started: false, reason: 'recent' });
@@ -100,10 +100,10 @@ test('a recorded pid older than an update can run is ignored (reboot, pid wrap-a
   // long-lived process that got the recorded number after a reboot.
   const foreign = process.pid;
   const checked = T0 - 30 * CHECK_INTERVAL_MS;
-  fs.writeFileSync(updateStateFile(), JSON.stringify({ checked, pid: foreign, commit: SHA_A }));
+  fs.writeFileSync(updateStateFile(), JSON.stringify({ checked, pid: foreign, version: BETA1 }));
   const n = started.length;
   const r = await maybeAutoUpdate(opts({ now: T0, start: () => 4343 }));
-  assert.deepEqual(r, { started: true, commit: SHA_B });
+  assert.deepEqual(r, { started: true, version: BETA2 });
   assert.equal(started.length, n);
   assert.equal(state().pid, 4343);
   // forced as well
@@ -118,19 +118,19 @@ test('a recorded pid older than an update can run is ignored (reboot, pid wrap-a
 });
 
 test('the update removes its own pid from the state when it ends, and only its own', () => {
-  fs.writeFileSync(updateStateFile(), JSON.stringify({ checked: T0, pid: 5151, commit: SHA_B }));
+  fs.writeFileSync(updateStateFile(), JSON.stringify({ checked: T0, pid: 5151, version: BETA2 }));
   assert.equal(finishAutoUpdate(5252), false);
   assert.equal(state().pid, 5151);
   assert.equal(finishAutoUpdate(5151), true);
-  assert.deepEqual(state(), { checked: T0, commit: SHA_B });
+  assert.deepEqual(state(), { checked: T0, version: BETA2 });
   assert.equal(finishAutoUpdate(5151), false);
 });
 
-test('already at the newest commit: current; no answer from the network: unknown, no throw', async () => {
+test('already at the newest release: current; no answer from the network: unknown, no throw', async () => {
   fs.writeFileSync(updateStateFile(), JSON.stringify({ checked: 0 }));
-  stamp(SHA_B);
-  assert.deepEqual(await maybeAutoUpdate(opts({ now: T0 })), { started: false, reason: 'current', commit: SHA_B });
-  stamp(SHA_A);
+  stamp(BETA2);
+  assert.deepEqual(await maybeAutoUpdate(opts({ now: T0 })), { started: false, reason: 'current', version: BETA2 });
+  stamp(BETA1);
   assert.deepEqual(await maybeAutoUpdate(opts({ now: T0 + 2 * CHECK_INTERVAL_MS, latest: async () => null })), { started: false, reason: 'unknown' });
   assert.deepEqual(await maybeAutoUpdate(opts({ now: T0 + 4 * CHECK_INTERVAL_MS, latest: async () => { throw new Error('offline'); } })), { started: false, reason: 'unknown' });
   // the failed check counts as a check: the next one is a day later
@@ -153,7 +153,7 @@ function triggerProcess(barrier, marks, now) {
     const { maybeAutoUpdate } = await import(${JSON.stringify(AU_MODULE)});
     const latest = () => new Promise((res) => {
       fs.appendFileSync(${JSON.stringify(barrier + '.asking')}, process.pid + '\\n');
-      const t = setInterval(() => { if (fs.existsSync(${JSON.stringify(barrier)})) { clearInterval(t); res(${JSON.stringify(SHA_B)}); } }, 5);
+      const t = setInterval(() => { if (fs.existsSync(${JSON.stringify(barrier)})) { clearInterval(t); res(${JSON.stringify(BETA2)}); } }, 5);
     });
     const r = await maybeAutoUpdate({ os: 'linux', root: ${JSON.stringify(env.broot)}, app: ${JSON.stringify(app)}, now: ${now}, latest,
       start: () => { fs.appendFileSync(${JSON.stringify(marks)}, process.pid + '\\n'); return undefined; } });
@@ -176,7 +176,7 @@ async function waitFor(cond, ms = 10000) {
 
 test('two triggers at the same moment in two processes start exactly one update', async () => {
   switchOn(true);
-  stamp(SHA_A);
+  stamp(BETA1);
   const dir = fs.mkdtempSync(path.join(env.root, 'race-'));
   const marks = path.join(dir, 'marks');
   const now = T0 + 40 * CHECK_INTERVAL_MS;
@@ -197,7 +197,7 @@ test('two triggers at the same moment in two processes start exactly one update'
     assert.ok(fs.existsSync(updateStateLockFile()), 'held while the network is asked');
     fs.writeFileSync(barrier1, '');
     const r1 = await p1.done;
-    assert.deepEqual(r1.result, { started: true, commit: SHA_B });
+    assert.deepEqual(r1.result, { started: true, version: BETA2 });
     assert.equal(fs.readFileSync(marks, 'utf8').trim().split('\n').length, 1);
     assert.ok(!fs.existsSync(updateStateLockFile()), 'the lock is released after the start');
     assert.deepEqual(await maybeAutoUpdate(opts({ now: now + 1000 })), { started: false, reason: 'recent' });
@@ -224,13 +224,13 @@ test('two triggers at the same moment in two processes start exactly one update'
 
 test('state lock: a lock left by a dead process is taken over; an update of ROOT/app in progress means running', async () => {
   switchOn(true);
-  stamp(SHA_A);
+  stamp(BETA1);
   const now = T0 + 50 * CHECK_INTERVAL_MS;
   fs.writeFileSync(updateStateFile(), JSON.stringify({ checked: 0 }));
   const dead = spawnSync(process.execPath, ['-e', 'process.stdout.write(String(process.pid))'], { encoding: 'utf8' });
   fs.writeFileSync(updateStateLockFile(), `${dead.stdout}\n`);
   const n = started.length;
-  assert.deepEqual(await maybeAutoUpdate(opts({ now })), { started: true, commit: SHA_B });
+  assert.deepEqual(await maybeAutoUpdate(opts({ now })), { started: true, version: BETA2 });
   assert.equal(started.length, n + 1);
   assert.ok(!fs.existsSync(updateStateLockFile()));
 
@@ -279,11 +279,11 @@ test('update --auto clears the pid the trigger recorded for it, also when it fai
     env: { ...process.env, BUNSHIN_UPDATE_URL: 'http://127.0.0.1:9/none.tgz' }, stdio: ['ignore', 'pipe', 'pipe'],
   });
   // What maybeAutoUpdate writes right after the start (the child needs far longer to load).
-  fs.writeFileSync(updateStateFile(), JSON.stringify({ checked: T0, pid: child.pid, commit: SHA_B }));
+  fs.writeFileSync(updateStateFile(), JSON.stringify({ checked: T0, pid: child.pid, version: BETA2 }));
   let out = '';
   child.stdout.on('data', (d) => { out += d; });
   const code = await new Promise((r) => child.once('exit', r));
   assert.equal(code, 1, out);
   assert.match(out, /自动更新失败/);
-  assert.deepEqual(state(), { checked: T0, commit: SHA_B });
+  assert.deepEqual(state(), { checked: T0, version: BETA2 });
 });

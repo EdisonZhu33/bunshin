@@ -249,13 +249,13 @@ test('pair create prints the offline alternative and follows BUNSHIN_INSTALL_BAS
     assert.equal(cli(E, ['init', '--id', 'base1', '--passphrase-env', 'TP'], { TP: 'pw' }).status, 0);
     let r = cli(E, ['pair', 'create']);
     assert.equal(r.status, 0, r.stderr);
-    assert.match(r.stdout, /raw\.githubusercontent\.com/);
+    assert.match(r.stdout, /github\.com\/EdisonZhu33\/bunshin\/releases\/latest\/download/);
     assert.match(r.stdout, /不联网下载的做法/);
     assert.match(r.stdout, /install\/install\.sh --from-dir \. --pair bunshin1\./);
     r = cli(E, ['pair', 'create'], { BUNSHIN_INSTALL_BASE: 'https://mirror.example.com/i' });
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.stdout, /curl -fsSL https:\/\/mirror\.example\.com\/i\/install\.sh \| BUNSHIN_INSTALL_BASE=https:\/\/mirror\.example\.com\/i sh -s -- --pair/);
-    assert.doesNotMatch(r.stdout, /raw\.githubusercontent\.com/);
+    assert.doesNotMatch(r.stdout, /github\.com\/EdisonZhu33\/bunshin\/releases\/latest\/download/);
     assert.match(r.stdout, /不联网下载的做法/);
     r = cli(E, ['pair', 'create', '--base-url', 'https://other.example.com/z', '--json'], { BUNSHIN_INSTALL_BASE: 'https://mirror.example.com/i' });
     const j = JSON.parse(r.stdout);

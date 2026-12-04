@@ -119,7 +119,7 @@ Installers ask the user to set a management passphrase (needed later to change p
 Windows (PowerShell as Administrator; it self-elevates otherwise, which needs the user to accept the UAC prompt):
 
 ```powershell
-irm https://raw.githubusercontent.com/EdisonZhu33/bunshin/main/install/install.ps1 | iex
+irm https://github.com/EdisonZhu33/bunshin/releases/latest/download/install.ps1 | iex
 ```
 
 Parameters (download the script first to pass them: `irm <url> -OutFile install.ps1; powershell -ExecutionPolicy Bypass -File .\install.ps1 <params>`): `-Id`, `-Name`, `-Pair <code>`, `-SshPort`, `-AllowFrom`, `-KeyOnly`, `-NoMcp`, `-DesktopElevated`, `-ClientOnly` (only the part that accesses others: no sshd, firewall rule, gate or helper; `-Pair` then takes only accessor codes), `-Bundle`, `-FromDir`, `-EngineFrom`, `-InstallBase <url>`, `-PassphraseEnv <VAR>`, `-Repair` (take over an untrusted existing install directory), `-AsCurrentAccount`, `-Yes`. The installer adds `C:\ProgramData\bunshin\bin` to the system PATH (new terminals only). Commands that touch the gate (`bunshin peer`, `bunshin gate`, `bunshin pair create`) need an elevated terminal on Windows.
@@ -127,8 +127,8 @@ Parameters (download the script first to pass them: `irm <url> -OutFile install.
 Linux / macOS (no sudo):
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/EdisonZhu33/bunshin/main/install/install.sh | sh                 # master only
-curl -fsSL https://raw.githubusercontent.com/EdisonZhu33/bunshin/main/install/install.sh | sh -s -- --gate      # can be accessed / receive pairings
+curl -fsSL https://github.com/EdisonZhu33/bunshin/releases/latest/download/install.sh | sh                 # master only
+curl -fsSL https://github.com/EdisonZhu33/bunshin/releases/latest/download/install.sh | sh -s -- --gate      # can be accessed / receive pairings
 ```
 
 Flags: `--gate`, `--pair CODE`, `--id`, `--name`, `--no-mcp`, `--passphrase-env VAR`, `--engine-from TGZ`, `--bundle TGZ`, `--from-dir DIR`, `--yes` (accepted, no effect), `--help`. The command is installed at `~/.local/bin/bunshin`. When the public repository cannot be reached, set `BUNSHIN_INSTALL_BASE` to a mirror (serving `install.sh`, `install.ps1`, `uninstall.ps1`, `bunshin.tgz`) or install offline from a copied folder with `--from-dir` / `-FromDir`.
@@ -141,8 +141,8 @@ Pairing code (works for every OS; required for Windows targets):
 
 1. On the master: `bunshin pair create` (default validity 10 minutes; `--ttl 30m` to change). It prints a code starting with `bunshin1.` and two install one-liners.
 2. The user runs the matching one-liner on the new machine:
-   - Windows (admin PowerShell): `$c='<code>'; irm https://raw.githubusercontent.com/EdisonZhu33/bunshin/main/install/install.ps1 | iex`
-   - Linux/macOS: `curl -fsSL https://raw.githubusercontent.com/EdisonZhu33/bunshin/main/install/install.sh | sh -s -- --pair <code>`
+   - Windows (admin PowerShell): `$c='<code>'; irm https://github.com/EdisonZhu33/bunshin/releases/latest/download/install.ps1 | iex`
+   - Linux/macOS: `curl -fsSL https://github.com/EdisonZhu33/bunshin/releases/latest/download/install.sh | sh -s -- --pair <code>`
    - Already installed: `bunshin pair join <code>`
    - Offline: `pair create` also prints how to install from a copied folder (`--from-dir . --pair <code>` / `-FromDir . -Pair <code>`); `--base-url <mirror>` makes the one-liners use a mirror.
    - On a Windows master, run `bunshin pair create` in an elevated terminal (in a normal one it asks for the management passphrase instead).

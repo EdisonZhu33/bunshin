@@ -35,18 +35,27 @@
   --accessor` on the machine to be accessed). In the one-line form: $cl=1 next to $c.
   Refused on a machine whose gate is already set up (it would not switch that off).
 
+.PARAMETER NodeFrom
+  Official node-vVERSION-win-x64.zip to use offline when a private Node is needed.
+
+.PARAMETER Quiet
+  Unattended install. Use bunshin init afterwards to set a management passphrase.
+
+.PARAMETER LogPath
+  Save installer output to this file.
+
 .PARAMETER InstallBase
   Same as the environment variable BUNSHIN_INSTALL_BASE: where the installers are served from.
   A raw.githubusercontent.com URL (.../<owner>/<repo>/<ref>/install) selects that repository
   and ref; any other URL must also hold the app bundle as bunshin.tgz.
 
 .EXAMPLE
-  $c='<pairing code>'; irm https://raw.githubusercontent.com/EdisonZhu33/bunshin/main/install/install.ps1 | iex
+  $c='<pairing code>'; irm https://github.com/EdisonZhu33/bunshin/releases/latest/download/install.ps1 | iex
 
 .EXAMPLE
   powershell -NoProfile -ExecutionPolicy Bypass -File install\install.ps1 -FromDir .
 .EXAMPLE
-  $c='<accessor code>'; $cl=1; irm https://raw.githubusercontent.com/EdisonZhu33/bunshin/main/install/install.ps1 | iex
+  $c='<accessor code>'; $cl=1; irm https://github.com/EdisonZhu33/bunshin/releases/latest/download/install.ps1 | iex
 #>
 [CmdletBinding()]
 param(
@@ -62,7 +71,11 @@ param(
   [switch] $DesktopElevated,
   [switch] $Yes,
   [string] $EngineFrom = '',
+  [string] $NodeFrom = '',
+  [switch] $Quiet,
+  [string] $LogPath = '',
   [string] $PassphraseEnv = '',
+  [string] $PassphraseMap = '',
   [switch] $Repair,
   [switch] $AsCurrentAccount,
   [switch] $ClientOnly,
@@ -90,13 +103,13 @@ try { if ($PSBoundParameters -and $PSBoundParameters.ContainsKey('AllowFrom')) {
   $AppUrl = ''
   $Base = $InstallBase
   if (-not $Base -and $env:BUNSHIN_INSTALL_BASE) { $Base = $env:BUNSHIN_INSTALL_BASE }
+  if (-not $Base) { $Base = 'https://github.com/EdisonZhu33/bunshin/releases/latest/download' }
   if ($Base) {
     $Base = $Base.TrimEnd('/')
     if ($Base -match '^https://raw\.githubusercontent\.com/([^/]+/[^/]+)/([^/]+)/install$') { $Repo = $Matches[1]; $Ref = $Matches[2] }
     else { $AppUrl = $Base + '/bunshin.tgz' }
   }
   $RawBase = $Base
-  if (-not $RawBase) { $RawBase = 'https://raw.githubusercontent.com/' + $Repo + '/main/install' }
   $NodeDist = 'https://nodejs.org/dist/latest-v24.x'
   if ($env:BUNSHIN_NODE_DIST) { $NodeDist = $env:BUNSHIN_NODE_DIST.TrimEnd('/') }
   # The tool engine declares engines.node >= 22.12.0. A Node is used only from that version on;
@@ -976,25 +989,41 @@ try { if ($PSBoundParameters -and $PSBoundParameters.ContainsKey('AllowFrom')) {
     $arch = 'x64'
     if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { $arch = 'arm64' }
     try {
-      Say ((T '\u4e0b\u8f7d Node.js\uff08win-') + $arch + (T '\uff09\u2026'))
-      $sums = Get-Text (Invoke-WebRequest -UseBasicParsing -Uri ($NodeDist + '/SHASUMS256.txt')).Content
-      $sum = ''
-      $file = ''
-      $ver = $null
-      foreach ($line in ($sums -split "`n")) {
-        if ($line -match ('^\s*([0-9a-f]{64})\s+\*?(node-v(\d+)\.(\d+)\.(\d+)-win-' + $arch + '\.zip)\s*$')) {
-          $sum = $Matches[1]
-          $file = $Matches[2]
-          $ver = New-Object Version([int] $Matches[3], [int] $Matches[4], [int] $Matches[5])
-          break
+      if ($NodeFrom) {
+        $zip = Join-Path $Tmp 'offline-node.zip'
+        Copy-Item -LiteralPath (Resolve-Full $NodeFrom) -Destination $zip
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        $archive = [IO.Compression.ZipFile]::OpenRead($zip)
+        try {
+          $entries = @($archive.Entries | Where-Object { $_.FullName -match '^node-v\d+\.\d+\.\d+-win-x64/node\.exe$' })
+          if ($entries.Count -ne 1) { throw 'Expected an official Node.js win-x64 zip.' }
+          $prefix = $entries[0].FullName.Split('/')[0] + '/'
+          foreach ($entry in $archive.Entries) {
+            if (-not $entry.FullName.StartsWith($prefix) -or $entry.FullName -match '[:\\]|(^|/)\.\.?(/|$)') { throw 'Unexpected path in Node.js zip.' }
+          }
+          $file = $prefix.TrimEnd('/') + '.zip'
+        } finally { $archive.Dispose() }
+      } else {
+        Say ((T '\u4e0b\u8f7d Node.js\uff08win-') + $arch + (T '\uff09\u2026'))
+        $sums = Get-Text (Invoke-WebRequest -UseBasicParsing -Uri ($NodeDist + '/SHASUMS256.txt')).Content
+        $sum = ''
+        $file = ''
+        $ver = $null
+        foreach ($line in ($sums -split "`n")) {
+          if ($line -match ('^\s*([0-9a-f]{64})\s+\*?(node-v(\d+)\.(\d+)\.(\d+)-win-' + $arch + '\.zip)\s*$')) {
+            $sum = $Matches[1]
+            $file = $Matches[2]
+            $ver = New-Object Version([int] $Matches[3], [int] $Matches[4], [int] $Matches[5])
+            break
+          }
         }
+        if (-not $file) { throw ((T '\u4e0b\u8f7d\u5730\u5740\u4e0a\u627e\u4e0d\u5230 win-') + $arch + (T ' \u7684 Node.js\uff1a') + $NodeDist) }
+        if ($ver -lt $NodeNeed) { throw ((T '\u4e0b\u8f7d\u5730\u5740\u63d0\u4f9b\u7684 Node.js ') + $ver + (T ' \u4f4e\u4e8e\u9700\u8981\u7684 ') + $NodeNeed) }
+        $zip = Join-Path $Tmp $file
+        Invoke-WebRequest -UseBasicParsing -Uri ($NodeDist + '/' + $file) -OutFile $zip
+        $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLowerInvariant()
+        if ($actual -ne $sum) { throw (T 'Node.js \u4e0b\u8f7d\u6821\u9a8c\u5931\u8d25\uff08SHA256 \u4e0d\u5339\u914d\uff09') }
       }
-      if (-not $file) { throw ((T '\u4e0b\u8f7d\u5730\u5740\u4e0a\u627e\u4e0d\u5230 win-') + $arch + (T ' \u7684 Node.js\uff1a') + $NodeDist) }
-      if ($ver -lt $NodeNeed) { throw ((T '\u4e0b\u8f7d\u5730\u5740\u63d0\u4f9b\u7684 Node.js ') + $ver + (T ' \u4f4e\u4e8e\u9700\u8981\u7684 ') + $NodeNeed) }
-      $zip = Join-Path $Tmp $file
-      Invoke-WebRequest -UseBasicParsing -Uri ($NodeDist + '/' + $file) -OutFile $zip
-      $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLowerInvariant()
-      if ($actual -ne $sum) { throw (T 'Node.js \u4e0b\u8f7d\u6821\u9a8c\u5931\u8d25\uff08SHA256 \u4e0d\u5339\u914d\uff09') }
       # $Tmp is inside the closed ROOT: the archive cannot be swapped after its check, and the
       # rename below moves a tree whose ACL is ROOT's own (a tree renamed from %TEMP% would keep
       # the installing account's full control on node.exe).
@@ -1007,6 +1036,7 @@ try { if ($PSBoundParameters -and $PSBoundParameters.ContainsKey('AllowFrom')) {
         Remove-Item -LiteralPath $newNode -Recurse -Force -ErrorAction SilentlyContinue
         throw (T '\u4e0b\u8f7d\u7684 Node.js \u5728\u672c\u673a\u4e0d\u80fd\u8fd0\u884c')
       }
+      if ($NodeFrom -and ((& (Join-Path $newNode 'node.exe') -p "process.platform+'/'+process.arch") -ne 'win32/x64')) { throw 'Expected a Windows x64 Node.js executable.' }
       $oldNode = Join-Path $Root 'node'
       if (Test-Path -LiteralPath $oldNode) {
         # Renamed first: when a running bunshin still uses it, the rename fails and nothing changed.
@@ -1020,6 +1050,7 @@ try { if ($PSBoundParameters -and $PSBoundParameters.ContainsKey('AllowFrom')) {
       }
       $St.nodeOk = $true
     } catch {
+      if ($NodeFrom) { throw }
       Warn ((T '\u6ca1\u80fd\u5b89\u88c5\u65b0\u7684 Node.js\uff1a') + $_.Exception.Message)
     }
   }
@@ -1063,6 +1094,9 @@ try { if ($PSBoundParameters -and $PSBoundParameters.ContainsKey('AllowFrom')) {
     $a = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Quote-Arg $self), '-Relaunched')
     if ($Bundle) { $a += @('-Bundle', (Quote-Arg (Resolve-Full $Bundle))) }
     if ($FromDir) { $a += @('-FromDir', (Quote-Arg (Resolve-Full $FromDir))) }
+    if ($NodeFrom) { $a += @('-NodeFrom', (Quote-Arg (Resolve-Full $NodeFrom))) }
+    if ($LogPath) { $a += @('-LogPath', (Quote-Arg (Resolve-Full $LogPath))) }
+    if ($Quiet) { $a += '-Quiet' }
     if ($EngineFrom) { $a += @('-EngineFrom', (Quote-Arg (Resolve-Full $EngineFrom))) }
     if ($Id) { $a += @('-Id', (Quote-Arg $Id)) }
     if ($Name) { $a += @('-Name', (Quote-Arg $Name)) }
@@ -1091,9 +1125,37 @@ try { if ($PSBoundParameters -and $PSBoundParameters.ContainsKey('AllowFrom')) {
     return $p.ExitCode
   }
 
+  # The elevated wizard creates a pagefile-backed mapping readable by SYSTEM and
+  # Administrators. Consume its length-prefixed UTF-16 contents and wipe the view.
+  function Read-SetupPassphrase([string] $mapName) {
+    $map = [IO.MemoryMappedFiles.MemoryMappedFile]::OpenExisting($mapName, [IO.MemoryMappedFiles.MemoryMappedFileRights]::ReadWrite)
+    try {
+      $view = $map.CreateViewStream()
+      try {
+        $count = 2 * ($view.ReadByte() + 256 * $view.ReadByte())
+        if ($count -lt 2 -or $count + 2 -gt $view.Length) { throw 'Invalid wizard passphrase data.' }
+        $bytes = New-Object byte[] $count
+        try {
+          if ($view.Read($bytes, 0, $count) -ne $count) { throw 'Incomplete wizard passphrase data.' }
+          return [Text.Encoding]::Unicode.GetString($bytes)
+        } finally {
+          [Array]::Clear($bytes, 0, $count)
+          $view.Position = 2
+          $view.Write($bytes, 0, $count)
+        }
+      } finally { $view.Dispose() }
+    } finally { $map.Dispose() }
+  }
+
   function Main {
     if ($PSVersionTable.PSVersion.Major -lt 5) { throw (T '\u9700\u8981 Windows PowerShell 5.1 \u6216\u66f4\u65b0\u7248\u672c\u3002') }
     if ($Bundle -and $FromDir) { throw (T '-Bundle \u548c -FromDir \u53ea\u80fd\u9009\u4e00\u4e2a\u3002') }
+
+    $setupPassphrase = $null
+    if ($PassphraseMap) {
+      if (-not (Test-Admin) -or $PassphraseEnv -ne 'BUNSHIN_SETUP_PASSPHRASE') { throw 'Invalid wizard invocation.' }
+      $setupPassphrase = Read-SetupPassphrase $PassphraseMap
+    }
 
     # Pairing code: -Pair, or $c from the one-liner.
     $pairCode = $Pair
@@ -1125,7 +1187,7 @@ try { if ($PSBoundParameters -and $PSBoundParameters.ContainsKey('AllowFrom')) {
     # Client only never switches off what a full install set up, and must not half-update it.
     if ($clientOnly -and (Test-Path -LiteralPath (Join-Path $DataDir 'gate.json'))) { throw (T '\u672c\u673a\u5df2\u7ecf\u542f\u7528\u4e86\u5b88\u95e8\u7a0b\u5e8f\uff08\u53ef\u4ee5\u88ab\u6388\u6743\u7684\u673a\u5668\u8bbf\u95ee\uff09\uff1a-ClientOnly \u53ea\u7528\u4e8e\u65b0\u5b89\u88c5\u6216\u8005\u53ea\u88c5\u4e86\u8bbf\u95ee\u90e8\u5206\u7684\u673a\u5668\uff0c\u5b83\u4e0d\u4f1a\u5173\u6389\u5df2\u6709\u7684 SSH \u670d\u52a1\u5668\u548c\u5b88\u95e8\u7a0b\u5e8f\u3002\u66f4\u65b0\u8bf7\u53bb\u6389 -ClientOnly \u91cd\u65b0\u8fd0\u884c\uff08\u4e00\u884c\u547d\u4ee4\u5b89\u88c5\u65f6\uff1a\u5148\u8fd0\u884c Remove-Variable cl\uff09\uff1b\u5df2\u7ecf\u88c5\u597d\u7684\u673a\u5668\u7528\u914d\u5bf9\u7801\u52a0\u5165\uff1abunshin pair join <\u914d\u5bf9\u7801>') }
 
-    $interactive = [Environment]::UserInteractive -and -not [Console]::IsInputRedirected
+    $interactive = -not $Quiet -and [Environment]::UserInteractive -and -not [Console]::IsInputRedirected
     $me = [Security.Principal.WindowsIdentity]::GetCurrent().Name
     # The user at the desktop: the helper runs as this account (its SID goes into
     # install-state.json, where the gate reads which account a real helper belongs to).
@@ -1630,13 +1692,21 @@ try { if ($PSBoundParameters -and $PSBoundParameters.ContainsKey('AllowFrom')) {
     if ($Id) { $initArgs += @('--id', $Id) }
     if ($Name) { $initArgs += @('--name', $Name) }
     $passEnv = $PassphraseEnv
-    if ($passEnv -and -not [Environment]::GetEnvironmentVariable($passEnv)) {
+    if ($passEnv -and -not $setupPassphrase -and -not [Environment]::GetEnvironmentVariable($passEnv)) {
       Warn ((T '\u73af\u5883\u53d8\u91cf ') + $passEnv + (T ' \u5728\u7ba1\u7406\u5458\u7a97\u53e3\u91cc\u4e0d\u5b58\u5728\uff0c\u6539\u4e3a\u8be2\u95ee\u7ba1\u7406\u5bc6\u7801\u3002'))
       $passEnv = ''
     }
     if ($passEnv) { $initArgs += @('--passphrase-env', $passEnv) }
     elseif (-not $env:BUNSHIN_PASSPHRASE -and -not $interactive) { $initArgs += '--no-admin' }
-    Invoke-Native 'bunshin init' { & $Launcher @initArgs }
+    try {
+      if ($setupPassphrase) { [Environment]::SetEnvironmentVariable($passEnv, $setupPassphrase, 'Process') }
+      Invoke-Native 'bunshin init' { & $Launcher @initArgs }
+    } finally {
+      if ($setupPassphrase) {
+        [Environment]::SetEnvironmentVariable($passEnv, $null, 'Process')
+        $setupPassphrase = $null
+      }
+    }
     # The gate role and this machine as its own entry: only for a full install.
     if (-not $clientOnly) {
       $gateArgs = @('gate', 'init')
@@ -1657,6 +1727,7 @@ try { if ($PSBoundParameters -and $PSBoundParameters.ContainsKey('AllowFrom')) {
     $clientHome = Join-Path $env:USERPROFILE '.bunshin'
     if ($env:BUNSHIN_HOME) { $clientHome = $env:BUNSHIN_HOME }
     $adminMissing = -not (Test-Path -LiteralPath (Join-Path $clientHome 'keys\admin.pem'))
+    if ($PassphraseMap -and $adminMissing) { throw 'The management key was not created.' }
 
     # --- 10. Pairing and MCP -------------------------------------------------------------------------
     Step (T '10/11 \u914d\u5bf9\u548c MCP')
@@ -1706,15 +1777,20 @@ try { if ($PSBoundParameters -and $PSBoundParameters.ContainsKey('AllowFrom')) {
     }
     Say ((T '  \u7ba1\u7406\u754c\u9762\uff1a\u5f00\u59cb\u83dc\u5355 \u2192 bunshin\uff0c\u6216\u8fd0\u884c ') + $run + ' ui')
     Say ((T '  \u81ea\u68c0\uff1a') + $run + ' doctor')
+    if ($Quiet -and (-not $engineOk -or (-not $clientOnly -and (-not $helperOk -or -not $registered)))) {
+      throw 'One or more selected components failed. See the messages above and rerun Setup.'
+    }
     $St.code = 0
   }
 
+  $logging = $LogPath -and (Test-Admin)
   try {
-    Main
+    if ($logging) { Main *> $LogPath } else { Main }
   } catch {
     Write-Host ''
     Write-Host ((T 'bunshin \u5b89\u88c5\u5931\u8d25\uff1a') + $_.Exception.Message) -ForegroundColor Red
     $St.code = 1
+    if ($logging) { $_.Exception.Message | Out-File -LiteralPath $LogPath -Append }
   } finally {
     # Whatever happened after the helper was stopped: it is started again (CONTRACTS H.5).
     if ($St.helperStopped -and -not $St.helperStarted) {
@@ -1723,6 +1799,6 @@ try { if ($PSBoundParameters -and $PSBoundParameters.ContainsKey('AllowFrom')) {
     Unlock-Update
     if (Test-Path -LiteralPath $Tmp) { Remove-Item -LiteralPath $Tmp -Recurse -Force -ErrorAction SilentlyContinue }
   }
-  if ($Relaunched -and -not $Yes -and [Environment]::UserInteractive) { [void] (Read-Host (T '\u6309\u56de\u8f66\u952e\u5173\u95ed\u7a97\u53e3')) }
+  if ($Relaunched -and -not $Quiet -and -not $Yes -and [Environment]::UserInteractive) { [void] (Read-Host (T '\u6309\u56de\u8f66\u952e\u5173\u95ed\u7a97\u53e3')) }
   if ($BunshinSelf) { exit $St.code }
 }

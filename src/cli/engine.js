@@ -3,12 +3,13 @@
 import { parseArgs, fail } from './util.js';
 import { engineDir } from '../core/platform.js';
 import { ENGINE } from '../core/version.js';
-import { checkEngine, installEngine } from '../ops/engine-install.js';
+import { checkEngine, installEngine, packEngine } from '../ops/engine-install.js';
 
-const USAGE = 'usage: bunshin engine install [--from TGZ] [--force] [--json] | engine check [--json]';
+const USAGE = 'usage: bunshin engine install [--from TGZ] [--force] [--json] | engine pack --out FILE | engine check [--json]';
 
 /** Option table (also read by the help test). */
 export const OPTIONS = {
+  out: { type: 'string' },
   from: { type: 'string' },
   force: { type: 'boolean' },
   json: { type: 'boolean' },
@@ -21,6 +22,11 @@ export async function main(args = []) {
   const { values, positionals } = parseArgs(args, OPTIONS);
   const [sub, ...extra] = positionals;
   if (extra.length) fail(`Unexpected argument "${extra[0]}" (${USAGE})`, 2);
+  if (sub === 'pack') {
+    if (!values.out) fail(USAGE, 2);
+    await packEngine(values.out, console.error);
+    return 0;
+  }
   if (sub === 'install') {
     // With --json stdout is one JSON document; progress goes to stderr.
     const progress = values.json ? process.stderr : process.stdout;

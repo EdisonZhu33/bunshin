@@ -102,7 +102,8 @@ export const SECTIONS = {
 
   ui: `  ui [--port P] [--no-open] [--page machines|perms|logs|settings]     管理界面`,
 
-  engine: `  engine install [--from TGZ] [--force] [--json]             安装工具引擎（按随附的锁文件）
+  engine: `  engine pack --out FILE                                    打包当前平台离线引擎
+  engine install [--from TGZ] [--force] [--json]             安装工具引擎（按随附的锁文件）
   engine check [--json]                                      检查引擎能否启动、是不是按锁文件装的`,
 
   update: `  update [--bundle TGZ] [--no-engine] [--json]               更新本机

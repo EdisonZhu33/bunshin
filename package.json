@@ -1,6 +1,6 @@
 {
   "name": "bunshin",
-  "version": "0.1.0",
+  "version": "0.1.0-beta.1",
   "type": "module",
   "bin": {
     "bunshin": "bin/bunshin.mjs"
@@ -12,5 +12,8 @@
     "test": "node --test test/"
   },
   "license": "SEE LICENSE IN LICENSE",
-  "private": true
+  "private": true,
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
 }

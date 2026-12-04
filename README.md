@@ -4,7 +4,7 @@
 
 > 在一台电脑上和 AI 对话，让它同时操作你所有的电脑。免费、不限次数、不经过任何云端。
 
-[安装后验收清单](docs/ACCEPTANCE.md) · [安全说明](docs/SECURITY.md) · [第三方声明](NOTICE.md) · [参与贡献](CONTRIBUTING.md)
+**[⬇ 下载安装包](https://github.com/EdisonZhu33/bunshin/releases/latest)** · [安装后验收清单](docs/ACCEPTANCE.md) · [安全说明](docs/SECURITY.md) · [第三方声明](NOTICE.md) · [参与贡献](CONTRIBUTING.md)
 
 ---
 
@@ -27,15 +27,15 @@ bunshin 做的就是这件事。你在一台电脑上用 Claude Code、Codex 或
 
 ## 为什么要做 bunshin
 
-Desktop Commander 官方也提供远程方案（Desktop Commander Remote），很好用，但对我们来说有几处不合适：
+和其他远程操作产品相比：
 
-| | 官方 Remote | bunshin |
+| | 其他产品 | bunshin |
 |---|---|---|
-| 连接路径 | 经官方云服务中转 | 你的机器之间直接用 OpenSSH 连（局域网、Tailscale 或跳板机），不经过任何第三方服务器 |
-| 费用和次数 | 依官方套餐，有调用额度 | 免费，不限次数 |
-| 账号 | 需要注册登录 | 不需要任何账号 |
+| 连接路径 | 通常经厂商的云服务中转 | 你的机器之间直接用 OpenSSH 连（局域网、Tailscale 或跳板机），不经过任何第三方服务器 |
+| 费用和次数 | 按套餐计费，通常有调用额度 | 免费，不限次数 |
+| 账号 | 通常需要注册登录 | 不需要任何账号 |
 
-（关于官方 Remote 的描述以其官方说明为准。）
+（各产品情况不同，以其官方说明为准。）
 
 除此之外，bunshin 还专门做了这些事：
 
@@ -45,41 +45,62 @@ Desktop Commander 官方也提供远程方案（Desktop Commander Remote），�
 - **每次操作都有记录。** 审计日志写在被访问的那台机器上。
 - **不重新发明安全。** 加密和认证全部交给 OpenSSH，bunshin 不自己实现任何加密或认证协议。
 
-bunshin 不是要取代官方 Remote：两个都装的话，bunshin 连续连不上某台机器时，AI 会改用官方 Remote 并告诉你（见「在 AI 客户端里使用」）。
+bunshin 也可以和其他产品一起用：两个都装的话，bunshin 连续连不上某台机器时，AI 会改用其他产品并告诉你（见「在 AI 客户端里使用」）。
 
 ## 它是怎么工作的
 
 ```
-┌ 主控：装了 AI 客户端的机器
-│
-│  Claude Code / Codex / 任意 MCP 客户端
-│        │  MCP（stdio）
-│        ▼
-│  bunshin gateway ───────────────┐  AI 日常操作，用「AI 密钥」
-│  bunshin ui / bunshin manage ───┤  修改权限，用「管理密钥」，需要管理密码
-└                                 │
-                                  │  OpenSSH（依次尝试：直连 → Tailscale → 跳板机或中转）
-                                  ▼
-┌ 目标机器：分身
-│
-│  sshd ── 这把密钥只能启动 ──▶ bunshin gate（守门程序）
-│                                ├─ 每次调用都按本机的权限清单判断：自动 / 确认 / 拒绝
-│                                ├─ 写审计日志
-│                                ├─ Desktop Commander 引擎：读写文件、搜索、进程
-│                                ├─ 自带工具：run、传文件、后台任务、系统状态、说明书
-│                                └─ 桌面助手（仅 Windows）：截屏、键鼠、剪贴板、确认弹窗、托盘图标
-└
+你 ──对话──▶ AI 客户端（Claude Code / Codex …）
+               │  MCP
+               ▼
+           bunshin（主控）
+               │  SSH：局域网 / Tailscale / 中转
+               ├──▶ 机器 A：守门程序按权限放行 ✔
+               ├──▶ 机器 B：守门程序按权限放行 ✔
+               └──▶ 机器 C：没给的权限一律拒绝 ✘
 ```
 
-几个关键设计：
+- 每台机器装的是同一个程序。连接和加密全部交给 OpenSSH，不经过任何云端。
+- 权限存在被访问的机器上，也在那里检查。AI 用的密钥只能干活、不能改权限；改权限要用你的管理密码。
 
-- **每台机器装的是同一个程序**，按角色启用不同部分。主控上跑 `bunshin gateway`（AI 客户端启动它），目标机器上由 sshd 启动 `bunshin gate`。一台机器可以同时是主控和目标。
-- **bunshin 的公钥写进 `authorized_keys` 时带着 `restrict` 和强制命令。** 拿着这把密钥只能启动守门程序，拿不到普通的 SSH 登录，也不能做 SSH 自带的端口转发；能做什么，全由守门程序按权限清单决定。bunshin 只管自己那一段标记好的区块，不碰你原有的其它行。
-- **两把密钥。** 「AI 密钥」给 AI 日常用，不加密（AI 得能直接用它）。「管理密钥」用来修改权限，用你在安装时设置的 **管理密码** 加密，只在内存里解密。所以 AI 能用 bunshin 干活，却不能顺手给自己加权限。这一点的边界请看「权限的真实边界」。
-- **引擎是 Desktop Commander**，作为子进程跑在守门程序后面。所有调用先经过守门程序检查，再转给引擎。引擎的遥测已关闭，它也不会自己下载浏览器。
-- **说明书。** 每台机器有一份给 AI 看的说明书（比如「这台是 Windows PowerShell 5.1，命令之间用 `;` 不要用 `&&`」）。它随这台机器返回的第一个结果一起交给 AI，改过之后会再给一次。
+想了解细节，请看 [设计文档](docs/DESIGN.md) 和 [安全说明](docs/SECURITY.md)。
 
 ## 安装
+
+> [!TIP]
+> **推荐：下载安装包安装。** 安装包自带 Node.js 和引擎，安装时不用联网下载，双击（Windows）或一条命令（Linux）就能装好。
+
+### ⭐ 方式一：安装包（推荐）
+
+到 **[Releases](https://github.com/EdisonZhu33/bunshin/releases/latest)** 下载对应系统的文件：
+
+| 系统 | 文件 |
+|---|---|
+| Windows 10 / 11（64 位） | `bunshin-setup-<版本>.exe` |
+| Linux（x86_64） | `bunshin-<版本>-linux-x64.tar.gz` |
+
+**Windows：** 双击 exe，按安装向导操作：
+
+1. 第一次运行时可能弹出「Windows 已保护你的电脑」：内测版还没有代码签名，点 **更多信息 → 仍要运行**。
+2. 选这台电脑的用途：让 AI 操作它，还是只用来访问别的机器。
+3. 有配对码就填上（加入一台主控时用，见「添加机器」）。
+4. 第一次安装时设置 **管理密码**（无法找回，请记好）。
+
+安装需要管理员权限，做的事和下面一行命令安装的 Windows 部分相同。卸载在「设置 → 应用」里。
+
+**Linux：**
+
+```sh
+tar -xzf bunshin-<版本>-linux-x64.tar.gz
+cd bunshin-<版本>-linux-x64
+sh install.sh                    # 只当主控
+sh install.sh --gate             # 这台机器也要被访问
+sh install.sh --pair <配对码>    # 用配对码加入主控
+```
+
+不需要 root。其余参数见 `sh install.sh --help`，和下面 Linux 一行命令的参数相同。
+
+### 方式二：一行命令安装
 
 **需要：**
 
@@ -93,14 +114,14 @@ bunshin 不是要取代官方 Remote：两个都装的话，bunshin 连续连不
 
 没有终端可以输入密码时（比如用脚本安装），安装会先跳过管理密钥，最后打印补上的两条命令：在这台机器上运行 `bunshin init` 设置管理密码，再运行 `bunshin machine admin-key <机器>`（或 `--all`）把新的管理密钥登记到已经添加的机器上。后一条命令用 AI 密钥在那台机器上运行一条 `bunshin peer set`，所以需要那里允许本机「跑命令」（自动，或设成确认时有人点允许；Windows 目标还要「管理员」）；做不到时它会打印要在那台机器上手动运行的命令。
 
-下面的一行安装命令从 GitHub 上的公开仓库下载。用不了它时（仓库还没公开，或机器上不了 GitHub），有两种办法：把环境变量 `BUNSHIN_INSTALL_BASE` 设成你自己的镜像地址（那里要放 `install.sh`、`install.ps1`、`uninstall.ps1` 和程序包 `bunshin.tgz`，即带一层顶级目录的仓库 tar.gz）；或者把 bunshin 文件夹拷到机器上，用 `--from-dir` / `-FromDir` 离线安装。
+一行安装命令从 GitHub Releases 下载。机器上不了 GitHub 时，有两种办法：把环境变量 `BUNSHIN_INSTALL_BASE` 设成你自己的镜像地址（那里要放 `install.sh`、`install.ps1`、`uninstall.ps1` 和程序包 `bunshin.tgz`，即 Releases 里的同名文件）；或者把 bunshin 文件夹拷到机器上，用 `--from-dir` / `-FromDir` 离线安装。
 
-### Windows
+#### Windows
 
 用 **管理员身份** 打开 PowerShell，运行：
 
 ```powershell
-irm https://raw.githubusercontent.com/EdisonZhu33/bunshin/main/install/install.ps1 | iex
+irm https://github.com/EdisonZhu33/bunshin/releases/latest/download/install.ps1 | iex
 ```
 
 （不是管理员时脚本会自己请求提权。）安装脚本会依次做下面这些事；它对系统设置（sshd、防火墙、PATH）的改动都会记下来，卸载时只还原它改过的部分：
@@ -122,7 +143,7 @@ bunshin 的密钥和机器列表属于运行安装程序的账户。如果提权
 想带参数安装时，先下载脚本再运行：
 
 ```powershell
-irm https://raw.githubusercontent.com/EdisonZhu33/bunshin/main/install/install.ps1 -OutFile install.ps1
+irm https://github.com/EdisonZhu33/bunshin/releases/latest/download/install.ps1 -OutFile install.ps1
 powershell -ExecutionPolicy Bypass -File .\install.ps1 -SshPort 2222 -NoMcp
 ```
 
@@ -144,16 +165,16 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1 -SshPort 2222 -NoMcp
 | `-AsCurrentAccount` | 第一次安装时，接受运行安装程序的账户不是桌面登录用户（见上） |
 | `-Yes` | 不询问是否继续 |
 
-### Linux / macOS
+#### Linux / macOS
 
-不需要 sudo，也不会改系统的 sshd 设置。
+（macOS 支持还在开发中，未经完整验证。）不需要 sudo，也不会改系统的 sshd 设置。
 
 ```sh
 # 只当主控：在这台机器上用 AI 操作别的机器
-curl -fsSL https://raw.githubusercontent.com/EdisonZhu33/bunshin/main/install/install.sh | sh
+curl -fsSL https://github.com/EdisonZhu33/bunshin/releases/latest/download/install.sh | sh
 
 # 这台机器也要被访问（或要用配对码接收别的机器）
-curl -fsSL https://raw.githubusercontent.com/EdisonZhu33/bunshin/main/install/install.sh | sh -s -- --gate
+curl -fsSL https://github.com/EdisonZhu33/bunshin/releases/latest/download/install.sh | sh -s -- --gate
 ```
 
 程序装在 `~/.local/share/bunshin`，命令在 `~/.local/bin/bunshin`（请确认 `~/.local/bin` 在 `PATH` 里；安装脚本会提示要改哪个文件，macOS 上是 `~/.zprofile`）。
@@ -192,12 +213,12 @@ Windows 上，已经打开的终端看不到新加的 PATH：请新开一个终�
 
    ```powershell
    # Windows（管理员 PowerShell）
-   $c='bunshin1.配对码'; irm https://raw.githubusercontent.com/EdisonZhu33/bunshin/main/install/install.ps1 | iex
+   $c='bunshin1.配对码'; irm https://github.com/EdisonZhu33/bunshin/releases/latest/download/install.ps1 | iex
    ```
 
    ```sh
    # Linux / macOS
-   curl -fsSL https://raw.githubusercontent.com/EdisonZhu33/bunshin/main/install/install.sh | sh -s -- --pair bunshin1.配对码
+   curl -fsSL https://github.com/EdisonZhu33/bunshin/releases/latest/download/install.sh | sh -s -- --pair bunshin1.配对码
    ```
 
    新机器上已经装过 bunshin 的话，直接 `bunshin pair join bunshin1.配对码`。
@@ -433,7 +454,7 @@ AI 会先调用 `machines` 查看机器、在线状态、自己有哪些权限�
 
 用 `job_start` 启动的后台任务结束后，AI 会在这台机器返回的下一个结果里看到一行通知（任务名、退出码、多久前结束）；那台机器有人登录桌面时，还会弹出一条系统通知。这两样和 `notify` 工具都由那台机器「设置」里的「通知」开关控制。
 
-**退路规则：** 如果 bunshin 的工具连续 3 次连不上某台机器（是连接错误，不是权限被拒、也不是命令本身失败），而你还装了 Desktop Commander 官方 Remote（Claude Code 里叫 `desktop-commander-remote`，Codex 里叫 `desktop-commander`），AI 会改用它，并告诉你。
+**退路规则：** 如果 bunshin 的工具连续 3 次连不上某台机器（是连接错误，不是权限被拒、也不是命令本身失败），而你还装了其他远程操作产品（例如 Claude Code 里的 `desktop-commander-remote`、Codex 里的 `desktop-commander`），AI 会改用它，并告诉你。
 
 ## 工具一览
 
@@ -684,7 +705,7 @@ Windows 上还会把 `C:\ProgramData\bunshin\bin` 从系统 PATH 里去掉，并
 
 ## 现状
 
-这是 v0.1：
+这是 0.1.0 内测版：
 
 - 截屏、键鼠、剪贴板、确认弹窗只支持 Windows（桌面助手）；
 - 「从主控推过去」只支持 Linux / macOS 目标，Windows 请用配对码；
@@ -692,6 +713,11 @@ Windows 上还会把 `C:\ProgramData\bunshin\bin` 从系统 PATH 里去掉，并
 - `write_pdf` 需要那台机器上装有 Chrome、Chromium 或 Edge，并且需要跑命令的权限；
 - Windows 部分（安装、卸载、桌面助手、确认弹窗）没有在每种 Windows 版本上完整验证过，需要在真机上检查的项目列在 [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) 里；
 - Windows 上没有自动更新。
+
+### 后续工作
+
+- 对 Mac 设备和移动端设备的支持还在开发中。
+- 欢迎推广和打赏：如果 bunshin 对你有帮助，欢迎分享给朋友，也欢迎打赏支持作者。
 
 ## 许可证
 

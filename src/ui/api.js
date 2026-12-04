@@ -1,3 +1,4 @@
+import { compareVersions } from '../ops/release.js';
 // Management UI API (DESIGN §12): route handlers behind the token / Host / Origin checks of
 // server.js. Manage calls go through the admin key, which is decrypted into an in-process
 // agent by POST /api/unlock and dropped again after a period without manage calls.
@@ -1662,8 +1663,12 @@ export function createApi({ lockMs, idleMs = 0, log = () => {}, overviewTimeoutM
     let latest = null;
     if (check) {
       // The only outbound request of the UI server, and only on this click.
-      const sha = await mod.latestCommit();
-      latest = sha ? { commit: sha, checkedAt: new Date().toISOString(), same: Boolean(stamp?.commit) && stamp.commit === sha } : { error: 'unreachable' };
+      try {
+        const version = await mod.latestVersion();
+        latest = { version, checkedAt: new Date().toISOString(), same: compareVersions(version, VERSION) <= 0 };
+      } catch {
+        latest = { error: 'unreachable' };
+      }
     }
     return {
       lastAutoCheck: localAutoCheck(),

@@ -1,3 +1,4 @@
+import { VERSION } from '../src/core/version.js';
 // bunshin push against a fake "remote" (a temp tree on this host reached through a fake ssh that
 // runs commands locally and honors authorized_keys forced commands). DESIGN §9.1.
 
@@ -90,7 +91,7 @@ test('push installs on the target, grants the master, pins the host key and veri
   // target: installed, gate initialized as tgt1, master is a full+manage peer
   const troot = targetEnv.BUNSHIN_ROOT;
   assert.ok(fs.existsSync(path.join(troot, 'app', 'bin', 'bunshin.mjs')));
-  assert.ok(fs.existsSync(path.join(troot, 'incoming', 'bunshin-0.1.0.tgz')));
+  assert.ok(fs.existsSync(path.join(troot, 'incoming', `bunshin-${VERSION}.tgz`)));
   const gate = JSON.parse(fs.readFileSync(path.join(T.gate, 'gate.json'), 'utf8'));
   assert.equal(gate.machineId, 'tgt1');
   assert.equal(gate.name, '目标机');

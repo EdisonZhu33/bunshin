@@ -119,8 +119,9 @@ test('the C# 6 detector catches C# 6+ samples', () => {
 
 test('helper version matches src/core/version.js', () => {
   assert.match(cs, new RegExp(`internal const string Version = "${VERSION.replace(/\./g, '\\.')}";`));
-  assert.match(cs, new RegExp(`AssemblyVersion\\("${VERSION.replace(/\./g, '\\.')}\\.0"\\)`));
-  assert.match(readText('desktop/app.manifest'), new RegExp(`assemblyIdentity version="${VERSION.replace(/\./g, '\\.')}\\.0"`));
+  const numeric = VERSION.split(/[-+]/)[0];
+  assert.match(cs, new RegExp(`AssemblyVersion\\("${numeric.replace(/\./g, '\\.')}\\.0"\\)`));
+  assert.match(readText('desktop/app.manifest'), new RegExp(`assemblyIdentity version="${numeric.replace(/\./g, '\\.')}\\.0"`));
 });
 
 test('every DESIGN §7 method is dispatched', () => {

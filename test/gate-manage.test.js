@@ -1,3 +1,4 @@
+import { VERSION } from '../src/core/version.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -30,7 +31,7 @@ test('manage: info, peers.upsert -> authorized_keys, suspend, features, notes, l
   try {
     const info = await m.call('info');
     assert.equal(info.machineId, 'box');
-    assert.equal(info.version, '0.1.0');
+    assert.equal(info.version, VERSION);
     assert.equal(info.engineVersion, '0.3.4');
     assert.equal(info.desktop.available, false);
     assert.deepEqual((await m.call('peers.list')).map((p) => p.id), ['boss']);

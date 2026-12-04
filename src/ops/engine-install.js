@@ -13,7 +13,7 @@ import { ENGINE } from '../core/version.js';
 import { JsonRpcPeer } from '../core/mcp.js';
 import { engineEntry, engineEnv, spawnEngine } from '../gate/engine.js';
 import { killTree } from '../gate/jobs.js';
-import { extractTgz, findRootWith, renameRetry } from './bundle.js';
+import { extractTgz, findRootWith, renameRetry, runTar } from './bundle.js';
 import { enginePinFiles, enginePinned, engineStateCandidates, readEngineMarker, shippedLockSha256, writeEngineMarker } from './engine.js';
 import { currentNodeVersion, nodeTooOld } from '../cli/node-check.js';
 
@@ -136,6 +136,46 @@ function runNpm(args, { onLine, cwd }) {
   });
 }
 
+async function prepareEngine(staging, onProgress) {
+  const pin = enginePinFiles();
+  const lockSha256 = shippedLockSha256();
+  if (!lockSha256 || !fs.existsSync(pin.manifest)) {
+    throw new Error(`This build has no pinned dependency list for ${ENGINE.pkg}@${ENGINE.version} (${pin.lock}); reinstall bunshin, or use \`bunshin engine install --from <tgz>\`.`);
+  }
+  fs.copyFileSync(pin.manifest, path.join(staging, 'package.json'));
+  fs.copyFileSync(pin.lock, path.join(staging, 'package-lock.json'));
+  onProgress(`npm 安装 ${ENGINE.pkg}@${ENGINE.version}（npm ci，按随附的锁定文件，--ignore-scripts，可能需要几分钟）…`);
+  await runNpm(['ci', '--ignore-scripts', '--omit=dev', '--no-audit', '--no-fund', '--loglevel=error'], {
+    cwd: staging,
+    onLine: (l) => onProgress(`  npm: ${l}`),
+  });
+  return lockSha256;
+}
+
+export async function packEngine(outFile, onProgress = () => {}) {
+  const out = path.resolve(outFile);
+  fs.mkdirSync(path.dirname(out), { recursive: true });
+  const staging = fs.mkdtempSync(path.join(os.tmpdir(), 'bunshin-engine-pack-'));
+  const tmp = `${out}.${process.pid}.tmp`;
+  try {
+    await prepareEngine(staging, onProgress);
+    const ripgrep = path.join(staging, 'node_modules', '@vscode', `ripgrep-${process.platform}-${process.arch}`);
+    if (['win32', 'linux'].includes(process.platform) && process.arch === 'x64' && !fs.existsSync(ripgrep)) {
+      throw new Error(`Missing platform-specific ripgrep in ${ripgrep}`);
+    }
+    const fd = fs.openSync(tmp, 'wx');
+    try {
+      runTar(['-czf', '-', 'package.json', 'package-lock.json', 'node_modules'], { cwd: staging, stdout: fd });
+    } finally {
+      fs.closeSync(fd);
+    }
+    fs.renameSync(tmp, out);
+  } finally {
+    fs.rmSync(tmp, { force: true });
+    fs.rmSync(staging, { recursive: true, force: true, maxRetries: 3 });
+  }
+}
+
 /** Replace `target` with `fresh` (both directories on the same file system). */
 function swapDir(fresh, target) {
   const old = `${target}.old-${crypto.randomBytes(4).toString('hex')}`;
@@ -204,18 +244,7 @@ export async function installEngine({ from, onProgress = () => {}, force = false
       prepared = findRootWith(staging, path.join(PKG_REL, 'package.json'));
       if (!prepared) throw new Error(`${tgz} does not contain ${PKG_REL.split(path.sep).join('/')}`);
     } else {
-      const pin = enginePinFiles();
-      lockSha256 = shippedLockSha256();
-      if (!lockSha256 || !fs.existsSync(pin.manifest)) {
-        throw new Error(`This build has no pinned dependency list for ${ENGINE.pkg}@${ENGINE.version} (${pin.lock}); reinstall bunshin, or use \`bunshin engine install --from <tgz>\`.`);
-      }
-      fs.copyFileSync(pin.manifest, path.join(staging, 'package.json'));
-      fs.copyFileSync(pin.lock, path.join(staging, 'package-lock.json'));
-      onProgress(`npm 安装 ${ENGINE.pkg}@${ENGINE.version}（npm ci，按随附的锁定文件，--ignore-scripts，可能需要几分钟）…`);
-      await runNpm(['ci', '--ignore-scripts', '--omit=dev', '--no-audit', '--no-fund', '--loglevel=error'], {
-        cwd: staging,
-        onLine: (l) => onProgress(`  npm: ${l}`),
-      });
+      lockSha256 = await prepareEngine(staging, onProgress);
     }
     onProgress('检查引擎能否启动 …');
     const chk = await checkEngine({ dir: prepared });

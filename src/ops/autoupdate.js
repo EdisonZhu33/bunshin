@@ -1,7 +1,6 @@
 // features.autoUpdate (DESIGN §14, CONTRACTS §J.4): one implementation for both triggers. A gate
 // (when an `mcp` session starts) and a gateway (shortly after it starts) call maybeAutoUpdate();
-// at most once a day an installed copy compares its install stamp with the newest commit of
-// the main branch and, when they differ, starts `bunshin update --auto` detached. Off by
+// at most once a day an installed copy compares its install stamp with the newest release and, when it is newer, starts `bunshin update --auto` detached. Off by
 // default. The switch and the state both live with the gate data, so a machine that only has a
 // gate (no AI client ever runs a gateway there) updates too.
 // Not on Windows: an update there replaces files only an elevated process may write and has to
@@ -13,7 +12,8 @@ import { spawn } from 'node:child_process';
 import { appDir, nodePath, osName, rootDir } from '../core/platform.js';
 import { gatePaths, loadGate } from '../core/gatestore.js';
 import { ensureDir, writeJsonAtomic } from '../core/store.js';
-import { latestCommit, readStamp, updateLockFile } from './update.js';
+import { readStamp, updateLockFile } from './update.js';
+import { compareVersions, latestVersion } from './release.js';
 import { acquireLock, lockOwner, pidAlive } from './lockfile.js';
 
 /** Minimum time between two checks. */
@@ -28,7 +28,7 @@ export const CHECK_INTERVAL_MS = 24 * 3600 * 1000;
 export const RUN_LIMIT_MS = 2 * 3600 * 1000;
 
 /**
- * `GATE/update-state.json`: `{ checked: <ms>, pid?: <n>, commit?: <sha>, trigger?: <s> }`. `pid`
+ * `GATE/update-state.json`: `{ checked: <ms>, pid?: <n>, version?: <semver>, trigger?: <s> }`. `pid`
  * is the running `update --auto`; it removes it when it ends (finishAutoUpdate).
  */
 export function updateStateFile() {
@@ -114,10 +114,10 @@ export function finishAutoUpdate(pid = process.pid) {
  *          root?:string, app?:string, force?:boolean, os?:string}} [opts]
  *   latest / start / app / os: injectable for tests (app = the directory this code runs from;
  *   start may return the pid of what it started); force skips the once-a-day limit.
- * @returns {Promise<{started:boolean, reason?:'windows'|'off'|'not-installed'|'recent'|'running'|'unknown'|'current', commit?:string}>}
+ * @returns {Promise<{started:boolean, reason?:'windows'|'off'|'not-installed'|'recent'|'running'|'unknown'|'current', version?:string}>}
  */
 export async function maybeAutoUpdate({
-  trigger, now = Date.now(), latest = latestCommit, start = spawnUpdate, root = rootDir(), app = appDir(), force = false, os: osn = osName,
+  trigger, now = Date.now(), latest = latestVersion, start = spawnUpdate, root = rootDir(), app = appDir(), force = false, os: osn = osName,
 } = {}) {
   let lock = null;
   try {
@@ -146,15 +146,15 @@ export async function maybeAutoUpdate({
     // Recorded before the network is asked: a trigger that comes after the lock is released
     // sees "recent".
     writeState({ checked: now });
-    let sha = null;
+    let version = null;
     try {
-      sha = await latest();
+      version = await latest();
     } catch { /* no answer */ }
-    if (!sha) return { started: false, reason: 'unknown' };
-    if (stamp.commit === sha) return { started: false, reason: 'current', commit: sha };
+    if (!version) return { started: false, reason: 'unknown' };
+    if (compareVersions(version, stamp.version) <= 0) return { started: false, reason: 'current', version };
     const pid = start(root);
-    writeState({ checked: now, commit: sha, ...(Number.isInteger(pid) && pid > 0 ? { pid } : {}), ...(trigger ? { trigger } : {}) });
-    return { started: true, commit: sha };
+    writeState({ checked: now, version, ...(Number.isInteger(pid) && pid > 0 ? { pid } : {}), ...(trigger ? { trigger } : {}) });
+    return { started: true, version };
   } catch {
     // A state file that cannot be written, a start that fails: an update check must never
     // break the session that triggered it.

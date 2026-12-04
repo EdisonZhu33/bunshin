@@ -23,7 +23,7 @@ import { initWithoutAdmin } from './init.js';
 export { localSshd, reachableAddresses, sshdConfigPort };
 
 /** Where the one-liners download the installers from (BUNSHIN_INSTALL_BASE / --base-url override). */
-export const RAW_BASE = 'https://raw.githubusercontent.com/EdisonZhu33/bunshin/main/install';
+export const RAW_BASE = 'https://github.com/EdisonZhu33/bunshin/releases/latest/download';
 const DEFAULT_TTL_SEC = 600;
 const MAX_TTL_SEC = 7 * 86400;
 

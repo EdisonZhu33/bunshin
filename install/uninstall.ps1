@@ -32,7 +32,7 @@ if ($MyInvocation.MyCommand.CommandType -eq 'ExternalScript') { $BunshinSelf = $
 & {
   $ErrorActionPreference = 'Stop'
   $ProgressPreference = 'SilentlyContinue'
-  $RawBase = 'https://raw.githubusercontent.com/EdisonZhu33/bunshin/main/install'
+  $RawBase = 'https://github.com/EdisonZhu33/bunshin/releases/latest/download'
   if ($env:BUNSHIN_INSTALL_BASE) { $RawBase = $env:BUNSHIN_INSTALL_BASE.TrimEnd('/') }
   $Root = Join-Path $env:ProgramData 'bunshin'
   if ($env:BUNSHIN_ROOT) { $Root = $env:BUNSHIN_ROOT }

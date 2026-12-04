@@ -44,6 +44,7 @@
 //   write_file to a file named "crash-now" always exits mid-call.
 
 import crypto from 'node:crypto';
+import { VERSION } from '../../src/core/version.js';
 import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
@@ -115,7 +116,7 @@ function hello() {
     machineId: gate.machineId,
     name: gate.name,
     os: gate.os,
-    version: '0.1.0',
+    version: VERSION,
     engineVersion: '0.3.4',
     caps: effectiveCaps(peer, { os: gate.os }),
     desktop: { available: false },
@@ -139,7 +140,7 @@ function status() {
     disks: [{ mount: '/', totalGB: 100, freeGB: 3, usedPct: 97 }],
     gpus: [],
     desktop: { available: false, locked: false },
-    version: '0.1.0',
+    version: VERSION,
     engineVersion: '0.3.4',
     warnings: ['disk / almost full (3 GB free)'],
   };
@@ -425,7 +426,7 @@ function mcp() {
     return {
       protocolVersion: p?.protocolVersion || '2025-06-18',
       capabilities: { tools: {} },
-      serverInfo: { name: 'bunshin-gate', version: '0.1.0' },
+      serverInfo: { name: 'bunshin-gate', version: VERSION },
       ...(E.STUB_GATE_BUNSHIN ? { bunshin: { machineId: gate.machineId, notes: readNotes(), supports: ['confirm-signal'] } } : {}),
     };
   });

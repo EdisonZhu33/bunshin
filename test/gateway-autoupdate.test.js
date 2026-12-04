@@ -19,20 +19,20 @@ const env = setupTempEnv('bt-gwau-');
 after(() => env.cleanup());
 const skip = process.platform === 'win32';
 
-const SHA_A = 'a'.repeat(40);
-const SHA_B = 'b'.repeat(40);
+const BETA1 = '0.1.0-beta.1';
+const BETA2 = '0.1.0-beta.2';
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 test('the options go to ops with trigger "gateway", and its answer comes back unchanged', async () => {
   const seen = [];
-  const answer = { started: true, commit: SHA_B };
+  const answer = { started: true, version: BETA2 };
   const load = async () => ({
     maybeAutoUpdate: async (o) => {
       seen.push(o);
       return answer;
     },
   });
-  const latest = async () => SHA_B;
+  const latest = async () => BETA2;
   assert.equal(await maybeAutoUpdate({ now: 5, latest, force: true }, { load }), answer);
   assert.deepEqual(seen, [{ now: 5, latest, force: true, trigger: 'gateway' }]);
   // a caller cannot name another trigger
@@ -60,7 +60,7 @@ test('with the real ops module: off, then started for an installed copy behind m
   initGate({ id: 'm1', name: 'm1' });
   const app = path.join(env.broot, 'app');
   const started = [];
-  const opts = (extra) => ({ root: env.broot, app, latest: async () => SHA_B, start: (root) => {
+  const opts = (extra) => ({ root: env.broot, app, latest: async () => BETA2, start: (root) => {
     started.push(root);
   }, os: 'linux', ...extra });
   const off = await maybeAutoUpdate(opts());
@@ -70,10 +70,10 @@ test('with the real ops module: off, then started for an installed copy behind m
   saveGate(g);
   assert.deepEqual(await maybeAutoUpdate(opts()), { started: false, reason: 'not-installed' });
   fs.mkdirSync(app, { recursive: true });
-  fs.writeFileSync(path.join(app, '.bunshin-stamp.json'), JSON.stringify({ version: '0.1.0', source: 'github', commit: SHA_A }));
+  fs.writeFileSync(path.join(app, '.bunshin-stamp.json'), JSON.stringify({ version: BETA1, source: 'release' }));
   const r = await maybeAutoUpdate(opts({ now: Date.parse('2026-12-03T12:00:00Z') }));
   assert.equal(r.started, true);
-  assert.equal(r.commit, SHA_B);
+  assert.equal(r.version, BETA2);
   assert.deepEqual(started, [env.broot]);
   // the second trigger within a day does nothing
   assert.deepEqual(await maybeAutoUpdate(opts({ now: Date.parse('2026-12-03T13:00:00Z') })), { started: false, reason: 'recent' });

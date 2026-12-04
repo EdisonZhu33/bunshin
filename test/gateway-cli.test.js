@@ -1,3 +1,4 @@
+import { VERSION } from '../src/core/version.js';
 // Client CLI commands against the stub gate: machine, hello, status, run, cp, doctor, forward.
 
 import { test, after } from 'node:test';
@@ -151,7 +152,7 @@ test('doctor: machine checks, local checks, exit codes', { skip }, async () => {
   const one = await runDoctor({ machineId: 't1' });
   assert.ok(one.ok, JSON.stringify(one.lines));
   const texts = one.lines.map((l) => `${l.level} ${l.text}`);
-  assert.ok(texts.includes('OK t1 (测试机): bunshin 0.1.0'));
+  assert.ok(texts.includes(`OK t1 (测试机): bunshin ${VERSION}`));
   assert.ok(texts.some((t) => /^OK t1 \(测试机\): reachable via local transport \(\d+ ms\)$/.test(t)));
   assert.ok(texts.some((t) => /^OK t1 \(测试机\): caps auto: read, write, run, transfer, forward, relay$/.test(t)));
   assert.ok(texts.includes('WARN t1 (测试机): disk / almost full (3 GB free)'));

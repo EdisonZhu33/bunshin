@@ -2,6 +2,7 @@
 // manage path end to end through a local-transport machine and the real gate (skipped with a
 // reason when the gate is not part of this build yet).
 
+import { VERSION } from '../src/core/version.js';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -210,7 +211,7 @@ test('/api/state', async () => {
   assert.equal(r.json.locked, true);
   assert.equal(r.json.machineId, 'master');
   assert.equal(r.json.name, '主控');
-  assert.match(r.json.version, /^\d+\.\d+\.\d+$/);
+  assert.equal(r.json.version, VERSION);
   assert.equal(r.json.features.overview, true);
   assert.equal(r.headers['cache-control'], 'no-store');
 });
