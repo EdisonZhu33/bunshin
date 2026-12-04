@@ -15,7 +15,7 @@ Free · No usage limits · No cloud in between · Each machine decides what the 
 
 **[⬇ Download](https://github.com/EdisonZhu33/bunshin/releases/latest)** · [📖 User guide](docs/GUIDE.en.md) · [❤ Support the author](#-support-the-author)
 
-<img src="docs/media/demo-en.gif" alt="bunshin demo: one sentence makes the AI check 3 GPU servers at once and copy the newest results from the most idle one to the laptop" width="860">
+<img src="https://raw.githubusercontent.com/EdisonZhu33/bunshin/main/docs/media/demo-en.gif" alt="bunshin demo: one sentence makes the AI check 3 GPU servers at once and copy the newest results from the most idle one to the laptop" width="860">
 
 <sub>One sentence: the AI checks 3 GPU servers at once, picks the most idle one, and copies its results to the laptop with checksums.</sub>
 
@@ -46,7 +46,7 @@ Run `bunshin --help` for the command line; permissions, tools and troubleshootin
 
 <table>
 <tr>
-<td width="170" align="center"><a href="https://ifdian.net/a/edisonz"><img src="docs/media/afdian-qr.png" alt="Afdian tip QR code" width="150"></a></td>
+<td width="170" align="center"><a href="https://ifdian.net/a/edisonz"><img src="https://raw.githubusercontent.com/EdisonZhu33/bunshin/main/docs/media/afdian-qr.png" alt="Afdian tip QR code" width="150"></a></td>
 <td>
 
 bunshin is built and maintained by one person, and it is **free with no usage limits**.

@@ -15,7 +15,7 @@
 
 **[⬇ 下载安装包](https://github.com/EdisonZhu33/bunshin/releases/latest)** · [📖 使用手册](docs/GUIDE.md) · [❤ 打赏支持](#-打赏支持)
 
-<img src="docs/media/demo-en.gif" alt="bunshin 演示：一句话让 AI 同时查看 3 台 GPU 服务器，并把最空闲那台的训练结果拷回笔记本" width="860">
+<img src="https://raw.githubusercontent.com/EdisonZhu33/bunshin/main/docs/media/demo-en.gif" alt="bunshin 演示：一句话让 AI 同时查看 3 台 GPU 服务器，并把最空闲那台的训练结果拷回笔记本" width="860">
 
 <sub>一句话，AI 同时查看 3 台 GPU 服务器，找出最空闲的一台，把结果拷回笔记本并校验。</sub>
 
@@ -46,7 +46,7 @@
 
 <table>
 <tr>
-<td width="170" align="center"><a href="https://ifdian.net/a/edisonz"><img src="docs/media/afdian-qr.png" alt="爱发电打赏二维码" width="150"></a></td>
+<td width="170" align="center"><a href="https://ifdian.net/a/edisonz"><img src="https://raw.githubusercontent.com/EdisonZhu33/bunshin/main/docs/media/afdian-qr.png" alt="爱发电打赏二维码" width="150"></a></td>
 <td>
 
 bunshin 由个人开发和维护，**免费、不限次数**。
