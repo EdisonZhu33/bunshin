@@ -4,6 +4,7 @@ param(
   [string] $Engine,
   [string] $NodeZip,
   [string] $Checksums,
+  [string] $SaveEngine,
   [string] $ISCC = $env:ISCC
 )
 $ErrorActionPreference = 'Stop'
@@ -47,15 +48,19 @@ try {
     }
   }
   $Engine = (Resolve-Path -LiteralPath $Engine).Path
+  if ($SaveEngine) { Copy-Item -LiteralPath $Engine -Destination $SaveEngine -Force }
   if (-not $ISCC) {
     $ISCC = @("$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
       (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source) | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
   }
+  # A portable compiler installed by an earlier build is reused.
+  $innoCache = Join-Path $env:LOCALAPPDATA 'bunshin-release-cache\inno-6.7.4'
+  if (-not $ISCC -and (Test-Path -LiteralPath (Join-Path $innoCache 'ISCC.exe'))) { $ISCC = Join-Path $innoCache 'ISCC.exe' }
   if (-not $ISCC) {
     $compiler = Join-Path $work.FullName 'innosetup-6.7.4.exe'
     Invoke-WebRequest -UseBasicParsing 'https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe' -OutFile $compiler
     if ((Get-FileHash $compiler).Hash -ne 'a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c') { throw 'Inno Setup checksum mismatch' }
-    $dest = Join-Path $work.FullName 'inno'
+    $dest = $innoCache
     $proc = Start-Process -Wait -PassThru $compiler -ArgumentList ('/PORTABLE=1 /CURRENTUSER /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR="' + $dest + '"')
     if ($proc.ExitCode) { throw "Inno Setup exited $($proc.ExitCode)" }
     $ISCC = Join-Path $dest 'ISCC.exe'
