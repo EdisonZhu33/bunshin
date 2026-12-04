@@ -464,7 +464,7 @@ All tools are in the same `bunshin` MCP server. Apart from bunshin's own control
 | `clipboard` | `input` | Read and write the clipboard |
 | `notify` | `run` | Show a notification on that machine (refused when the Notifications switch is off) |
 
-**Engine tools (from Desktop Commander; their descriptions start with `[bunshin]`)**
+**Engine tools**
 
 | Category | Tools | Capability |
 |---|---|---|
