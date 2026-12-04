@@ -977,6 +977,7 @@ export async function transfer(req, opts = {}) {
   try {
     return await runTransfer(req, opts, x);
   } catch (err) {
+    x.stop();
     if (x.cancelled) throw cancelledError();
     throw x.denied || err;
   } finally {
@@ -1001,19 +1002,27 @@ async function runTransfer(req, opts, x) {
   };
 
   const srcPath = src.path;
-  const si = await src.stat(srcPath);
-  if (!si.exists) throw new Error(`${src.label} does not exist`);
+  const sourceStat = async () => {
+    const stat = await src.stat(srcPath);
+    if (!stat.exists) throw new Error(`${src.label} does not exist`);
+    return stat;
+  };
+  // On distinct machines neither stat depends on the other. Keep a single machine's
+  // checks ordered so they can share the operation's confirmation.
+  const [si, di] = src.kind === 'remote' && dst.kind === 'remote' && src.id !== dst.id
+    ? await Promise.all([sourceStat(), dst.stat(dst.path)])
+    : [await sourceStat(), await dst.stat(dst.path)];
 
   if (!si.isDir) {
     let dp = dst.path;
-    let di = await dst.stat(dp);
-    if (di.isDir || endsWithSep(req.to)) {
+    let fileStat = di;
+    if (fileStat.isDir || endsWithSep(req.to)) {
       dp = dst.P.join(dp, src.P.basename(srcPath));
-      di = await dst.stat(dp);
+      fileStat = await dst.stat(dp);
     }
-    if (di.isDir) throw new Error(`${dst.id}:${dp} is a directory`);
-    if (di.exists && !overwrite) throw new Error(`${dst.id}:${dp} exists; pass overwrite:true to replace it`);
-    const offset = resumeOffset(di, si.size, si.mtime, resume);
+    if (fileStat.isDir) throw new Error(`${dst.id}:${dp} is a directory`);
+    if (fileStat.exists && !overwrite) throw new Error(`${dst.id}:${dp} exists; pass overwrite:true to replace it`);
+    const offset = resumeOffset(fileStat, si.size, si.mtime, resume);
     progress.total = si.size - offset;
     progress.fileCount = 1;
     progress.current = srcPath;
@@ -1030,7 +1039,6 @@ async function runTransfer(req, opts, x) {
 
   // Directory: the contents of src go into dst (created if missing).
   const dstRoot = dst.path;
-  const di = await dst.stat(dstRoot);
   if (di.exists && !di.isDir) throw new Error(`${dst.label} is a file; a directory needs a directory destination`);
   const listing = await src.list(srcPath);
   const destMap = new Map();

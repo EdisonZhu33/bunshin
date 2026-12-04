@@ -28,7 +28,7 @@ test('redirected release manifest, corrupt download, current and older versions'
   fs.mkdirSync(app);
   const pkg = JSON.stringify({ name: 'bunshin', version: VERSION });
   fs.writeFileSync(path.join(app, 'package.json'), pkg);
-  let version = '0.1.0-beta.2';
+  let version = '99.0.0'; // always newer than the running VERSION
   let asset = { size: 3, sha256: crypto.createHash('sha256').update('yes').digest('hex') };
   let downloads = 0;
   const server = http.createServer((req, res) => {

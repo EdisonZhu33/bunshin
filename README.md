@@ -4,7 +4,11 @@
 
 > 在一台电脑上和 AI 对话，让它同时操作你所有的电脑。免费、不限次数、不经过任何云端。
 
-**[⬇ 下载安装包](https://github.com/EdisonZhu33/bunshin/releases/latest)** · [安装后验收清单](docs/ACCEPTANCE.md) · [安全说明](docs/SECURITY.md) · [第三方声明](NOTICE.md) · [参与贡献](CONTRIBUTING.md)
+**[⬇ 下载安装包](https://github.com/EdisonZhu33/bunshin/releases/latest)** · [安装后验收清单](docs/ACCEPTANCE.md) · [安全说明](docs/SECURITY.md) · [第三方声明](NOTICE.md) · [参与贡献](CONTRIBUTING.md) · [❤ 打赏支持](https://ifdian.net/a/edisonz)
+
+<p align="center"><img src="docs/media/demo-en.gif" alt="bunshin 演示：一句话让 AI 同时查看 3 台 GPU 服务器，并把最空闲那台的训练结果拷回笔记本" width="860"></p>
+
+<p align="center"><sub>一句话，AI 同时查看 3 台 GPU 服务器，找出最空闲的一台，把结果拷回笔记本并校验。（真实录屏，英文界面，等待时间已剪掉）</sub></p>
 
 ---
 
@@ -717,7 +721,13 @@ Windows 上还会把 `C:\ProgramData\bunshin\bin` 从系统 PATH 里去掉，并
 ### 后续工作
 
 - 对 Mac 设备和移动端设备的支持还在开发中。
-- 欢迎推广和打赏：如果 bunshin 对你有帮助，欢迎分享给朋友，也欢迎打赏支持作者。
+- 欢迎推广和打赏：如果 bunshin 对你有帮助，欢迎分享给朋友、点个 ⭐ Star，也欢迎打赏支持作者。
+
+### 打赏支持
+
+bunshin 免费、不限次数。如果它帮你省了时间，可以在 [爱发电](https://ifdian.net/a/edisonz) 请作者喝杯咖啡（支持微信、支付宝），手机扫码也可以：
+
+<p><a href="https://ifdian.net/a/edisonz"><img src="docs/media/afdian-qr.png" alt="爱发电打赏二维码" width="160"></a></p>
 
 ## 许可证
 

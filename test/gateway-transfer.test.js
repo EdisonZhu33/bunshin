@@ -267,6 +267,35 @@ test('machine -> machine: bytes flow through the gateway between two gate sessio
   assert.ok(!modes.includes('hash'), 'fresh copies verify with the in-transit and put hashes');
 });
 
+test('distinct machines start both transfer stats before either answers and cancel both together', { skip }, async () => {
+  const delay = { STUB_GATE_DELAY: 'stat:30000' };
+  const src = W('parallel-src');
+  const dst = W('parallel-dst');
+  fs.writeFileSync(src, 'copy');
+  const stop = new AbortController();
+  await withMachines((list) => [
+    ...t1With(delay)(list),
+    { ...list[0], id: 'other', local: env.local('master', delay) },
+  ], async () => {
+    clearLog();
+    const copying = transfer({ from: `t1:${src}`, to: `other:${dst}` }, { signal: stop.signal });
+    copying.catch(() => {});
+    try {
+      assert.ok(await waitFor(() => gateLog().length === 2), 'both stats started');
+      const checks = gateLog();
+      assert.deepEqual(checks.map((e) => e.mode), ['stat', 'stat']);
+      assert.ok(checks.every((e) => alive(e.pid)));
+      assert.deepEqual(new Set(checks.map((e) => e.arg.path)), new Set([src, dst]));
+      stop.abort();
+      await assert.rejects(copying, { code: 'EABORT' });
+      assert.ok(await waitFor(() => checks.every((e) => !alive(e.pid))), 'both stats stopped');
+    } finally {
+      stop.abort();
+      await copying.catch(() => {});
+    }
+  });
+});
+
 test('remote errors: unreachable machine and refusing gate', { skip }, async () => {
   await assert.rejects(transfer({ from: `local:${W('into.txt')}`, to: 'dead:/tmp/x' }), /Cannot reach dead \(.*\)\. Attempt \d+\./);
   await assert.rejects(transfer({ from: 't2:/etc/hostname', to: `local:${W('t2.txt')}` }), /t2: Peer nobody is not known/);

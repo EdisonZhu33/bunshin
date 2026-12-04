@@ -121,7 +121,7 @@ test('sshArgs: an alias jump with jumpControlDir shares the jump connection', { 
   // user@host:port or chained jumps keep -J
   assert.ok(sshArgs(m, { ...LIVE, jump: 'me@gw:2200' }, { jumpControlDir: '/h/cm/j' }).includes('-J'));
   assert.ok(sshArgs(m, { ...LIVE, jump: 'a,b' }, { jumpControlDir: '/h/cm/j' }).includes('-J'));
-  // jump sharing off (pair join, BUNSHIN_NO_JUMP_MUX, a home path too long for a socket):
+  // jump sharing off (pair join or BUNSHIN_NO_JUMP_MUX):
   // plain -J, so the inner ssh is the user's own login to the jump host under the user's
   // config (their own master there, a 2FA or password prompt on a tty). The bunshin session
   // itself, the outer ssh, still never uses a master.
@@ -201,19 +201,45 @@ test('control sockets: one per machine, key kind and route; never from the user 
   assert.ok(muxOff(win), 'Windows target: sharing off');
   assert.ok(!win.some((x) => x === 'ControlMaster=auto'));
   assert.ok(muxOff(noShare));
+});
 
-  // a home directory too long for a socket path: no sharing, and still not the user's config
+test('long client homes share through private, separate target and jump sockets', { skip }, async () => {
   const savedHome = process.env.BUNSHIN_HOME;
   process.env.BUNSHIN_HOME = path.join(env.root, 'a-rather-long-directory-name-for-a-home', '.bunshin');
+  let short;
   try {
     assert.ok(Buffer.byteLength(clientPaths().cm) > 44);
-    fs.rmSync(sshLog, { force: true });
-    await oneShot(machine([LIVE], 'lin'), 'hello');
-    const [far] = sshCalls();
-    assert.ok(muxOff(far));
-    assert.ok(!far.some((x) => x.startsWith('ControlPath=') && x !== 'ControlPath=none'));
-    assert.ok(!fs.existsSync(clientPaths().cm), 'no control directory was created');
+    const linux = machine([{ ...LIVE, via: 'relay' }], 'lin');
+    const windows = { ...machine([{ ...LIVE, jump: 'relay' }], 'winbox'), os: 'windows' };
+    await oneShot(linux, 'hello');
+    await oneShot(windows, 'hello');
+    await oneShot(linux, 'status');
+    await oneShot(linux, 'hello', null, { key: 'admin', identity: '/k/admin' });
+    const [lin, win, again, admin] = sshCalls();
+    const cp = lin.find((x) => x.startsWith('ControlPath='))?.slice('ControlPath='.length);
+    assert.match(cp, /^\/tmp\/bunshin-[0-9a-f]{24}\/[0-9a-f]{40}$/);
+    short = path.dirname(cp);
+    const st = fs.lstatSync(short);
+    assert.ok(st.isDirectory());
+    assert.equal(st.uid, process.geteuid());
+    assert.equal(st.mode & 0o777, 0o700);
+    assert.ok(Buffer.byteLength(cp) + 17 < 104);
+    assert.ok(again.includes(`ControlPath=${cp}`));
+    assert.ok(muxOff(admin));
+    assert.ok(muxOff(win));
+    assert.ok(win.some((x) => x.startsWith('ProxyCommand=') && x.includes(`ControlPath=${short}/j/%%C`)));
+    assert.ok(!fs.existsSync(clientPaths().cm));
+
+    fs.rmSync(short, { recursive: true });
+    fs.symlinkSync(env.root, short);
+    fs.rmSync(sshLog);
+    await oneShot(linux, 'hello');
+    await oneShot(windows, 'hello');
+    const [rejectedLinux, rejectedJump] = sshCalls();
+    assert.ok(muxOff(rejectedLinux));
+    assert.ok(rejectedJump.includes('-J'));
   } finally {
+    if (short) fs.rmSync(short, { force: true, recursive: true });
     process.env.BUNSHIN_HOME = savedHome;
   }
 });

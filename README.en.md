@@ -4,7 +4,11 @@ English | [简体中文](README.md)
 
 > Talk to an AI on one computer and let it operate all your other computers at once. Free, no usage limits, and nothing goes through a cloud service.
 
-**[⬇ Download installers](https://github.com/EdisonZhu33/bunshin/releases/latest)** · [Post-install checklist](docs/ACCEPTANCE.md) · [Security](docs/SECURITY.md) · [Third-party notices](NOTICE.md) · [Contributing](CONTRIBUTING.md)
+**[⬇ Download installers](https://github.com/EdisonZhu33/bunshin/releases/latest)** · [Post-install checklist](docs/ACCEPTANCE.md) · [Security](docs/SECURITY.md) · [Third-party notices](NOTICE.md) · [Contributing](CONTRIBUTING.md) · [❤ Support the author](https://ifdian.net/a/edisonz)
+
+<p align="center"><img src="docs/media/demo-en.gif" alt="bunshin demo: one sentence makes the AI check 3 GPU servers at once and copy the newest results from the most idle one to the laptop" width="860"></p>
+
+<p align="center"><sub>One sentence: the AI checks 3 GPU servers at once, picks the most idle one, and copies its results to the laptop with checksums. (Real recording; waiting time cut.)</sub></p>
 
 ---
 
@@ -717,7 +721,13 @@ This is the 0.1.0 beta:
 ### Next
 
 - Support for Mac and mobile devices is in development.
-- Spreading the word and tips are welcome: if bunshin helps you, share it with friends, or tip the author.
+- Spreading the word and tips are welcome: if bunshin helps you, share it with friends, give it a ⭐ star, or tip the author.
+
+### Support the author
+
+bunshin is free with no usage limits. If it saves you time, you can buy the author a coffee on [Afdian](https://ifdian.net/a/edisonz) (WeChat Pay and Alipay), or scan the code:
+
+<p><a href="https://ifdian.net/a/edisonz"><img src="docs/media/afdian-qr.png" alt="Afdian tip QR code" width="160"></a></p>
 
 ## License
 

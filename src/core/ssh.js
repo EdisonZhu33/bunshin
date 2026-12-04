@@ -183,6 +183,7 @@ const CONTROL_NAME_LEN = 40;
 // `<ControlPath>.<16 random characters>`, so the directory may use what is left after the
 // slash, the name and that 17-byte suffix (one byte kept in reserve).
 const MAX_CONTROL_DIR = 104 - 1 - 1 - CONTROL_NAME_LEN - 17 - 1;
+const isAliasJump = (jump) => typeof jump === 'string' && /^[A-Za-z0-9_.-]+$/.test(jump);
 
 /**
  * Control socket path of one bunshin session: the directory plus a name derived from the
@@ -267,7 +268,7 @@ export function sshArgs(machine, route, opts = {}) {
     // `pair join` on a tty). That is safe: the jump connection only carries a -W channel, the
     // bunshin session itself is the outer ssh, which has NO_MUX or our own controlPath above,
     // and its host key is checked end to end against our pin.
-    if (opts.jumpControlDir && !isWindows && /^[A-Za-z0-9_.-]+$/.test(r.jump)) {
+    if (opts.jumpControlDir && !isWindows && isAliasJump(r.jump)) {
       a.push('-o', `ProxyCommand=${jumpProxyCommand(r.jump, opts.jumpControlDir)}`);
     } else {
       a.push('-J', r.jump);
@@ -312,17 +313,46 @@ export function jumpProxyCommand(jump, dir) {
   ].join(' ');
 }
 
-function jumpControlDirFor(opts) {
-  if (isWindows || opts.controlMaster === false || process.env.BUNSHIN_NO_JUMP_MUX) return undefined;
-  const dir = path.join(clientPaths().cm, 'j');
-  if (/[%'"\s]/.test(dir) || Buffer.byteLength(dir) > MAX_CONTROL_DIR) return undefined;
+// A long client home can prevent OpenSSH from binding either kind of socket. Use a short
+// namespace per client home and effective user so gateways, CLIs and relay-pipe children
+// find the same masters. Never follow a pre-created link or use someone else's directory.
+function shortControlDir(homeControlDir) {
+  const uid = process.geteuid();
+  const name = crypto.createHash('sha256').update(`${uid}\0${homeControlDir}`).digest('hex').slice(0, 24);
+  const dir = `/tmp/bunshin-${name}`;
+  const tmp = fs.statSync('/tmp');
+  if (!tmp.isDirectory() || tmp.uid !== 0 || ((tmp.mode & 0o022) && !(tmp.mode & 0o1000))) return undefined;
   try {
-    ensureDir(clientPaths().cm, { mode: 0o700 });
-    ensureDir(dir, { mode: 0o700 });
+    fs.mkdirSync(dir, { mode: 0o700 });
+  } catch (err) {
+    if (err.code !== 'EEXIST') throw err;
+  }
+  const st = fs.lstatSync(dir);
+  if (st.isDirectory() && st.uid === uid && (st.mode & 0o777) === 0o700) return dir;
+  return undefined;
+}
+
+function controlSocketDir({ jump = false } = {}) {
+  const homeControlDir = clientPaths().cm;
+  let dir = jump ? path.join(homeControlDir, 'j') : homeControlDir;
+  try {
+    if (Buffer.byteLength(dir) > MAX_CONTROL_DIR || (jump && /[%'"\s]/.test(dir))) {
+      const short = shortControlDir(homeControlDir);
+      if (!short) return undefined;
+      dir = jump ? path.join(short, 'j') : short;
+    } else if (jump) {
+      ensureDir(homeControlDir, { mode: 0o700 });
+    }
+    return ensureDir(dir, { mode: 0o700 });
   } catch {
     return undefined;
   }
-  return dir;
+}
+
+function jumpControlDirFor(opts, routes) {
+  if (isWindows || opts.controlMaster === false || process.env.BUNSHIN_NO_JUMP_MUX) return undefined;
+  if (routes.some((r) => isAliasJump(r?.jump))) return controlSocketDir({ jump: true });
+  return undefined;
 }
 
 /**
@@ -338,14 +368,7 @@ function controlDirFor(opts, machine) {
   if (isWindows || opts.agentSock || opts.controlMaster === false) return undefined;
   if (machine?.os !== 'linux' && machine?.os !== 'macos') return undefined;
   if ((opts.key || 'ai') !== 'ai' || opts.identity) return undefined;
-  const dir = clientPaths().cm;
-  if (Buffer.byteLength(dir) > MAX_CONTROL_DIR) return undefined;
-  try {
-    ensureDir(dir, { mode: 0o700 });
-  } catch {
-    return undefined;
-  }
-  return dir;
+  return controlSocketDir();
 }
 
 function rememberRoute(machine, routeIndex) {
@@ -447,7 +470,7 @@ class RoutedProcess extends EventEmitter {
     this.routeIndex = this.order[0];
     this._fast = start.fast && this.routeIndex === start.idx;
     this._controlDir = controlDirFor(opts, machine);
-    this._jumpControlDir = jumpControlDirFor(opts);
+    this._jumpControlDir = jumpControlDirFor(opts, this.order.map((i) => machine.routes[i]));
     queueMicrotask(() => this._attempt(0));
   }
 
