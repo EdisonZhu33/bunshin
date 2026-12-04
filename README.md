@@ -69,6 +69,6 @@ A ⭐ **star** or sharing it with a friend helps a lot too.
 
 ## 📌 Status
 
-0.1.0 beta for Windows and Linux; Mac and mobile are in development. Please report problems in [Issues](https://github.com/EdisonZhu33/bunshin/issues).
+0.1.0 beta for Windows and Linux; Mac and mobile are in development. Please report problems in [Issues](https://github.com/EdisonZhu33/bunshin/issues). Also listed on [Glama](https://glama.ai/mcp/servers/EdisonZhu33/bunshin), where you can browse its tools.
 
 Source available under [PolyForm Noncommercial 1.0.0](LICENSE): free for personal and non-commercial use; contact the author for commercial use. The engine is [Desktop Commander](https://github.com/wonderwhy-er/DesktopCommanderMCP) (MIT), see [NOTICE.md](NOTICE.md).

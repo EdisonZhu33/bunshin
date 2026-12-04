@@ -69,6 +69,6 @@ bunshin 由个人开发和维护，**免费、不限次数**。
 
 ## 📌 现状
 
-0.1.0 Beta 内测版，支持 Windows 和 Linux，Mac 和移动端正在开发中。遇到问题欢迎到 [Issues](https://github.com/EdisonZhu33/bunshin/issues) 反馈。
+0.1.0 Beta 内测版，支持 Windows 和 Linux，Mac 和移动端正在开发中。遇到问题欢迎到 [Issues](https://github.com/EdisonZhu33/bunshin/issues) 反馈。也可以在 [Glama](https://glama.ai/mcp/servers/EdisonZhu33/bunshin) 查看它的工具列表。
 
 源码公开，采用 [PolyForm Noncommercial 1.0.0](LICENSE)：个人和非商业使用免费，商业使用请联系作者。引擎来自 [Desktop Commander](https://github.com/wonderwhy-er/DesktopCommanderMCP)（MIT），见 [NOTICE.md](NOTICE.md)。
