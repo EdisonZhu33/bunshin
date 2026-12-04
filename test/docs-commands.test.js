@@ -17,7 +17,7 @@ const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 /** Docs whose commands are checked (the ones people copy commands from). */
 const COMMAND_DOCS = [
   'README.md',
-  'README.en.md',
+  'README.zh-CN.md',
   'docs/GUIDE.md',
   'docs/GUIDE.en.md',
   'skills/bunshin/SKILL.md',
@@ -379,7 +379,7 @@ test('docs: relative links resolve', () => {
   assert.ok(checked > 5, `${checked} links checked`);
 });
 
-for (const [zhFile, enFile, minHeadings] of [['README.md', 'README.en.md', 5], ['docs/GUIDE.md', 'docs/GUIDE.en.md', 20]]) {
+for (const [zhFile, enFile, minHeadings] of [['README.zh-CN.md', 'README.md', 5], ['docs/GUIDE.md', 'docs/GUIDE.en.md', 20]]) {
   test(`docs: ${enFile} is a full counterpart of ${zhFile}`, () => {
     const zh = headings(zhFile);
     const en = headings(enFile);

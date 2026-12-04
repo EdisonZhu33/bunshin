@@ -1,72 +1,74 @@
 <div align="center">
 
-# bunshin 影分身
+# bunshin (影分身)
 
-**一句话，让 AI 同时操作你所有的电脑。**
+**English** | [简体中文](README.zh-CN.md)
 
-免费 · 不限次数 · 不经过任何云端 · 每台机器自己决定给 AI 什么权限
+**One sentence, and your AI works on all your computers at once.**
 
-[![最新版本](https://img.shields.io/github/v/release/EdisonZhu33/bunshin?include_prereleases&label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC&color=5E5CE6)](https://github.com/EdisonZhu33/bunshin/releases/latest)
-[![平台](https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-Windows%20%7C%20Linux-34C759)](https://github.com/EdisonZhu33/bunshin/releases/latest)
-[![MCP](https://img.shields.io/badge/MCP-Claude%20Code%20%7C%20Codex-0A84FF)](docs/GUIDE.md)
-[![打赏](https://img.shields.io/badge/%E2%9D%A4%20%E6%89%93%E8%B5%8F-%E7%88%B1%E5%8F%91%E7%94%B5-946CE6)](https://ifdian.net/a/edisonz)
+Free · No usage limits · No cloud in between · Each machine decides what the AI may do
 
-**[⬇ 下载安装包](https://github.com/EdisonZhu33/bunshin/releases/latest)** · [📖 使用手册](docs/GUIDE.md) · [❤ 打赏支持](#-打赏支持) · [English](README.en.md)
+[![Release](https://img.shields.io/github/v/release/EdisonZhu33/bunshin?include_prereleases&label=release&color=5E5CE6)](https://github.com/EdisonZhu33/bunshin/releases/latest)
+[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-34C759)](https://github.com/EdisonZhu33/bunshin/releases/latest)
+[![MCP](https://img.shields.io/badge/MCP-Claude%20Code%20%7C%20Codex-0A84FF)](docs/GUIDE.en.md)
+[![Support](https://img.shields.io/badge/%E2%9D%A4%20support-Afdian-946CE6)](https://ifdian.net/a/edisonz)
 
-<img src="docs/media/demo-en.gif" alt="bunshin 演示：一句话让 AI 同时查看 3 台 GPU 服务器，并把最空闲那台的训练结果拷回笔记本" width="860">
+**[⬇ Download](https://github.com/EdisonZhu33/bunshin/releases/latest)** · [📖 User guide](docs/GUIDE.en.md) · [❤ Support the author](#-support-the-author)
 
-<sub>一句话，AI 同时查看 3 台 GPU 服务器，找出最空闲的一台，把结果拷回笔记本并校验。</sub>
+<img src="docs/media/demo-en.gif" alt="bunshin demo: one sentence makes the AI check 3 GPU servers at once and copy the newest results from the most idle one to the laptop" width="860">
+
+<sub>One sentence: the AI checks 3 GPU servers at once, picks the most idle one, and copies its results to the laptop with checksums.</sub>
 
 </div>
 
-## ✨ 能做什么
+## ✨ What it does
 
-- 🖥️ **一个对话管所有机器**：在任意一台上跑命令、读写文件；Windows 上还能截屏、操作键鼠。
-- ⚡ **多台并行**：一条指令同时在多台机器上执行。
-- 📦 **机器之间直接传文件**：支持整个目录、断点续传、哈希校验。
-- 🔐 **权限由被访问的机器决定**：「A 能用 B」不等于「B 能用 A」，每项能力可设为 自动 / 确认 / 拒绝。
-- 🆓 **完全自托管**：机器之间用 OpenSSH 直连（局域网、Tailscale 或跳板机），不用注册账号，没有调用额度。
+- 🖥️ **One conversation for all your machines**: run commands and read or write files on any of them; on Windows also screenshots, keyboard and mouse.
+- ⚡ **In parallel**: one instruction runs on several machines at once.
+- 📦 **Copy between machines**: whole directories, resumable, hash-verified.
+- 🔐 **The accessed machine sets the rules**: "A may use B" does not mean "B may use A"; every capability can be auto / confirm / deny.
+- 🆓 **Fully self-hosted**: machines talk over OpenSSH (LAN, Tailscale or a jump host). No account, no quota.
 
-## 🚀 三步上手
+## 🚀 Get started in three steps
 
-1. **安装**：到 [Releases](https://github.com/EdisonZhu33/bunshin/releases/latest) 下载安装包。Windows 双击 `bunshin-setup-*.exe`；Linux 解压后运行：
+1. **Install**: download an installer from [Releases](https://github.com/EdisonZhu33/bunshin/releases/latest). On Windows run `bunshin-setup-*.exe`; on Linux unpack it and run:
 
    ```sh
    sh install.sh --gate
    ```
 
-2. **添加机器**：在管理界面「设备 → 添加设备 → 配对码」生成配对码，在另一台机器安装时填入。
-3. **开始用**：新开一个 Claude Code 或 Codex 对话，直接说要做什么。
+2. **Add machines**: in the management UI open Devices → Add device → Pairing code, and enter the code when installing on the other machine.
+3. **Use it**: start a new Claude Code or Codex conversation and say what you want done.
 
-命令行用法运行 `bunshin --help` 查看；权限、工具和排错等详细说明见 [使用手册](docs/GUIDE.md)。
+Run `bunshin --help` for the command line; permissions, tools and troubleshooting are in the [user guide](docs/GUIDE.en.md).
 
-## ❤ 打赏支持
+## ❤ Support the author
 
 <table>
 <tr>
-<td width="170" align="center"><a href="https://ifdian.net/a/edisonz"><img src="docs/media/afdian-qr.png" alt="爱发电打赏二维码" width="150"></a></td>
+<td width="170" align="center"><a href="https://ifdian.net/a/edisonz"><img src="docs/media/afdian-qr.png" alt="Afdian tip QR code" width="150"></a></td>
 <td>
 
-bunshin 由个人开发和维护，**免费、不限次数**。
+bunshin is built and maintained by one person, and it is **free with no usage limits**.
 
-如果它帮你省下了时间，欢迎在 **[爱发电](https://ifdian.net/a/edisonz)** 请作者喝杯咖啡（支持微信、支付宝），手机扫左边的二维码也可以。你的支持会让 Mac 和手机端更快到来 🙏
+If it saves you time, you can buy the author a coffee on **[Afdian](https://ifdian.net/a/edisonz)** (WeChat Pay and Alipay), or scan the code on the left. Your support brings the Mac and mobile versions sooner 🙏
 
-点个 ⭐ **Star**、把它分享给朋友，也是很大的支持。
+A ⭐ **star** or sharing it with a friend helps a lot too.
 
 </td>
 </tr>
 </table>
 
-## 🆚 和其他远程操作产品比
+## 🆚 Compared with other remote-control products
 
-| | 其他产品（通常） | bunshin |
+| | Other products (typically) | bunshin |
 |---|---|---|
-| 连接 | 经厂商云服务中转 | 机器之间直连，不经过第三方 |
-| 费用 | 按套餐计费，有调用额度 | 免费，不限次数 |
-| 账号 | 需要注册登录 | 不需要 |
+| Connection | Through the vendor's cloud | Directly between your machines, no third party |
+| Cost | Paid plans with call quotas | Free, no limits |
+| Account | Sign-up required | None |
 
-## 📌 现状
+## 📌 Status
 
-0.1.0 Beta 内测版，支持 Windows 和 Linux，Mac 和移动端正在开发中。遇到问题欢迎到 [Issues](https://github.com/EdisonZhu33/bunshin/issues) 反馈。
+0.1.0 beta for Windows and Linux; Mac and mobile are in development. Please report problems in [Issues](https://github.com/EdisonZhu33/bunshin/issues).
 
-源码公开，采用 [PolyForm Noncommercial 1.0.0](LICENSE)：个人和非商业使用免费，商业使用请联系作者。引擎来自 [Desktop Commander](https://github.com/wonderwhy-er/DesktopCommanderMCP)（MIT），见 [NOTICE.md](NOTICE.md)。
+Source available under [PolyForm Noncommercial 1.0.0](LICENSE): free for personal and non-commercial use; contact the author for commercial use. The engine is [Desktop Commander](https://github.com/wonderwhy-er/DesktopCommanderMCP) (MIT), see [NOTICE.md](NOTICE.md).
