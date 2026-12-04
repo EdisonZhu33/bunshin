@@ -679,3 +679,13 @@ process.stdout.write(JSON.stringify(out));
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(JSON.parse(r.stdout), { uncaught: [], guard: 'rejected:ESSHINSSHD', oneShot: 'rejected:ESSHINSSHD', late: 'rejected:ESSHINSSHD' });
 });
+
+test('routeFallbackMs: ConnectTimeout of up to two direct routes in front of the last one', async () => {
+  const { routeFallbackMs } = await import('../src/core/ssh.js');
+  const r = (host, extra = {}) => ({ host, port: 22, user: 'alice', ...extra });
+  assert.equal(routeFallbackMs({ routes: [r('192.0.2.1')] }), 0);
+  assert.equal(routeFallbackMs({ routes: [r('192.0.2.1'), r('198.51.100.1')] }), 8000);
+  assert.equal(routeFallbackMs({ routes: [r('192.0.2.1'), r('198.51.100.1'), r('2001:db8::1'), r('203.0.113.1')] }), 16000);
+  assert.equal(routeFallbackMs({ routes: [r('192.0.2.1', { via: 'office' }), r('198.51.100.1')] }), 0);
+  assert.equal(routeFallbackMs({}), 0);
+});

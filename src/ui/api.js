@@ -17,7 +17,7 @@ import { CAPS, MODES, PRESETS, corePaths, startupPaths, presetCaps } from '../co
 import { gateAccess, ID_RE, TOKEN_RE, removePair } from '../core/gatestore.js';
 import { E_APPLY, pairList, validateFeatures as validateGateFeatures } from '../gate/manage.js';
 import { keyBody } from '../core/keys.js';
-import { oneShot, replyTimeoutMs, routeLabel } from '../core/ssh.js';
+import { oneShot, replyTimeoutMs, routeFallbackMs, routeLabel } from '../core/ssh.js';
 import { openManage, unlockAdmin } from '../core/manage-client.js';
 import {
   isClientInitialized, loadConfig, loadMachines, getMachine, removeMachine, readClientKeys,
@@ -40,7 +40,12 @@ const RESTORE_MAX_BODY = 24 * 1024 * 1024;
 const RESTORE_MAX_UNZIPPED = 64 * 1024 * 1024;
 /** Requests that change a machine's access list, settings or the machine list ("METHOD /path"). */
 const WRITE_ROUTES = /^(PUT|DELETE|POST) \/api\/(machines\/[^/]+\/(peers\/[^/]+|suspend-all|features|notes|remove|update)|push|restore|update(\/rollback)?)$/;
-const LIVE_TIMEOUT_MS = 6000;
+/**
+ * Per connection attempt (the reply timer restarts with every route): longer than ssh's 8 s
+ * ConnectTimeout, so a dead first route (a LAN address away from that LAN) ends and the next
+ * route is tried before the live check gives up and calls the machine offline.
+ */
+const LIVE_TIMEOUT_MS = 12000;
 const MANAGE_TIMEOUT_MS = 30000;
 /** A launch code (GET /launch?code=…) works once, for this long. */
 export const LAUNCH_TTL_MS = 30000;
@@ -1040,7 +1045,7 @@ export function createApi({ lockMs, idleMs = 0, log = () => {}, overviewTimeoutM
    */
   async function overviewMachine(m, { sock, activity, own }) {
     const t0 = Date.now();
-    const limitMs = replyTimeoutMs(m, overviewTimeoutMs);
+    const limitMs = replyTimeoutMs(m, overviewTimeoutMs) + routeFallbackMs(m);
     const deadline = t0 + limitMs;
     let timer;
     const timeout = new Promise((_, reject) => {

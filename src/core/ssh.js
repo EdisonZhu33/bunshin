@@ -75,6 +75,19 @@ export function noteRouteFailure(machine, routeIndex) {
   if (recent.get(machine.id)?.routeIndex === routeIndex) recent.delete(machine.id);
 }
 
+/**
+ * Extra time a whole call may need when the first direct routes of a machine are dead: ssh gives
+ * each its ConnectTimeout before the next route is tried. Allows for up to two such routes (a
+ * home LAN address and a second one) in front of the working one; hop routes are covered by
+ * replyTimeoutMs already. For limits measured from the start of a call, not per attempt.
+ * @param {object} machine
+ * @returns {number} ms
+ */
+export function routeFallbackMs(machine) {
+  const routes = machine?.routes || [];
+  return routes.slice(0, -1).filter((r) => !(r?.jump || r?.via)).slice(0, 2).reduce((t, r) => t + connectTimeoutSec(r) * 1000, 0);
+}
+
 /** True when any route of the machine goes through a jump host or a relay. */
 export function hasHop(machine) {
   return (machine?.routes || []).some((r) => Boolean(r?.jump || r?.via));
